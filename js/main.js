@@ -57,24 +57,28 @@ const App = {
     if (box && el) box.scrollTo({ top: el.offsetTop - 8, behavior: smooth ? 'smooth' : 'auto' });
   },
 
-  // ---------- arena map: the two games ----------
+  // ---------- arena map: endless, newest at the top, the next 3 locked arenas teased above ----------
   renderMap() {
-    const list = Arenas.all().reverse();          // Duel on top, Dilemma below (you start at the bottom)
-    const key = Store.s.unlocked.join() + '|' + Store.s.diamonds + '|' + Store.s.pins.join();
+    const n = Store.s.unlocked.length, top = n + 3;
+    const list = Array.from({ length: top }, (_, k) => Arenas.get(top - 1 - k));
+    const key = n + '|' + Store.s.diamonds + '|' + Store.s.pins.join();
     if (key === this._mapKey) return;
     this._mapKey = key;
-    const ROW = 150, xs = [64, 36];
+    const ROW = 132;
+    const xs = list.map((ar) => 50 + Math.sin(ar.index * 1.25) * 26);   // winding path
     const path = `<svg class="map-path" viewBox="0 0 100 ${list.length * ROW}" preserveAspectRatio="none">
       <polyline points="${list.map((_, k) => `${xs[k]},${k * ROW + 48}`).join(' ')}" vector-effect="non-scaling-stroke"/></svg>`;
+    const nextId = Store.nextLocked().id;
     const nodes = list.map((ar, k) => {
-      const open = Store.isUnlocked(ar);
+      const open = Store.isUnlocked(ar), next = ar.id === nextId;
       const pinned = Store.s.pins.includes(ar.id);
       const pct = Math.min(100, (Store.s.diamonds / ar.unlockCost) * 100);
-      return `<button class="node ${open ? 'open' : 'locked'}" data-id="${ar.id}" style="left:${xs[k]}%;top:${k * ROW}px">
+      return `<button class="node ${open ? 'open' : 'locked'}${next ? ' next' : ''}" data-id="${ar.id}" style="left:${xs[k]}%;top:${k * ROW}px">
         <span class="node-ico">${open ? ar.icon : '🔒'}${pinned ? '<i class="pin-mark">📌</i>' : ''}</span>
         <span class="node-name">${ar.icon} ${escapeHtml(ar.name)}</span>
+        <span class="node-place">${escapeHtml(ar.place)}</span>
         <span class="node-sub">${open ? `${gemsTxt(ar.entry)} → ${gemsTxt(ar.prize)}` : `Unlock: ${gemsTxt(ar.unlockCost)}`}</span>
-        ${open ? '' : `<span class="node-meter"><i style="width:${pct}%"></i></span>`}
+        ${next ? `<span class="node-meter"><i style="width:${pct}%"></i></span>` : ''}
       </button>`;
     }).join('');
     $('#map').style.height = list.length * ROW + 'px';
@@ -82,9 +86,12 @@ const App = {
   },
 
   unlockFlow(ar) {
+    const next = Store.nextLocked();
+    if (ar.id !== next.id) return this.toast(`🔒 Unlock ${next.name} first`);
     const have = Store.s.diamonds, can = have >= ar.unlockCost;
     this.modal(`<div class="m-head"><span class="m-ico">${ar.icon}</span><div><h3>Unlock ${escapeHtml(ar.name)}</h3><p>${escapeHtml(ar.place)} · 10 players</p></div></div>
-      <p class="mode-info">⚔️ <b>Duel:</b> each turn, tap an animal to knock it out. Everyone picked falls. The last 1 or 2 standing win the round ⭐. First to ⭐⭐⭐ takes the prize.</p>
+      ${modeInfo(ar)}
+      <div class="m-stats"><div><small>Entry</small><b>${gemsTxt(ar.entry)}</b></div><div><small>Winner takes</small><b>${gemsTxt(ar.prize)}</b></div></div>
       <div class="m-stats"><div><small>Unlock price</small><b>${gemsTxt(ar.unlockCost)}</b></div><div><small>You have</small><b>${gemsTxt(have)}</b></div></div>
       <span class="node-meter big"><i style="width:${Math.min(100, (have / ar.unlockCost) * 100)}%"></i></span>
       <button class="btn" data-unlock ${can ? '' : 'disabled'}>${can ? `Unlock · ${gemsTxt(ar.unlockCost)}` : `Need ${gemsTxt(ar.unlockCost - have)} more`}</button>
@@ -131,9 +138,7 @@ const App = {
     const pinned = Store.s.pins.includes(ar.id);
     this.modal(`<div class="m-head"><span class="m-ico">${ar.icon}</span><div><h3>${escapeHtml(ar.name)}</h3>
         <p>${escapeHtml(ar.place)} · 10 players</p></div></div>
-      <p class="mode-info">${ar.mode === 'duel'
-        ? '⚔️ <b>Duel:</b> each turn, pick a player to knock out. Everyone picked falls. The last 1 or 2 standing win the round ⭐. First to ⭐⭐⭐ takes the prize.'
-        : '🃏 <b>Dilemma:</b> two cards. ♥ Red grabs the prize, but only if you are the only red. 2+ reds fall off. ♠ Black stays.'}</p>
+      ${modeInfo(ar)}
       <div class="m-stats"><div><small>Entry</small><b>${gemsTxt(ar.entry)}</b></div><div><small>Winner takes</small><b>${gemsTxt(ar.prize)}</b></div></div>
       <button class="btn" data-play ${can ? '' : 'disabled'}>${can ? `Play · ${gemsTxt(ar.entry)}` : `Need ${gemsTxt(ar.entry)}`}</button>
       ${can ? '' : '<button class="btn-ghost" data-goslot>Win diamonds in the slot</button>'}
@@ -184,7 +189,7 @@ const App = {
       $('#pick-list').innerHTML = list.length ? list.map((ar) =>
         `<button class="pick-row" data-pick="${ar.id}"><span class="pr-ico">${ar.icon}</span>
           <span class="pr-txt"><b>${escapeHtml(ar.name)}</b><small>${escapeHtml(ar.place)} · ${gemsTxt(ar.entry)} → ${gemsTxt(ar.prize)}</small></span></button>`).join('')
-        : `<p class="hint">${free.length ? 'No arena matches that name.' : 'All your arenas are already pinned. Unlock Duel to add it.'}</p>`;
+        : `<p class="hint">${free.length ? 'No arena matches that name.' : 'All your arenas are already pinned. Unlock a new arena on the map to add one.'}</p>`;
     };
     $('#pick-q').addEventListener('input', draw);
     draw();
@@ -300,6 +305,12 @@ function renderAnimalPicker(el, selected, onPick) {
   el.innerHTML = ANIMALS.map((a) =>
     `<button type="button" class="ani${a.id === selected ? ' on' : ''}" data-id="${a.id}" aria-label="${a.id}" title="${a.id}">${a.emoji}</button>`).join('');
   el.onclick = (e) => { const b = e.target.closest('.ani'); if (b) onPick(b.dataset.id); };
+}
+
+function modeInfo(ar) {
+  return `<p class="mode-info">${ar.mode === 'duel'
+    ? '⚔️ <b>Duel:</b> each turn, tap an animal to knock it out. Everyone picked falls. The last 1 or 2 standing win the round ⭐. First to ⭐⭐⭐ takes the prize.'
+    : '🃏 <b>Dilemma:</b> two cards. ♥ Red grabs the prize, but only if you are the only red. 2+ reds fall off. ♠ Black stays.'}</p>`;
 }
 
 function msToMidnight(now) { const d = new Date(now); d.setHours(24, 0, 0, 0); return d - now; }

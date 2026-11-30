@@ -12,8 +12,8 @@ const Store = {
       level: 1, xp: 0,
       chestSince: now,                       // coin chest fills from this moment
       daily: { last: null, streak: 0 },      // last claimed day (YYYY-MM-DD) and streak 1-7
-      pins: ['a0', null, null],              // pinned arena ids (Dilemma)
-      unlocked: ['a0'],                      // arenas you can play
+      pins: ['a0', 'a1', null],              // pinned arena ids (Dilemma, Duel)
+      unlocked: ['a0', 'a1'],                // arenas you can play (both games open from the start)
       bet: CONFIG.bets[0], freeSpins: 0,
       settings: { time: CONFIG.decisionTime },
       stats: { games: 0, wins: 0, falls: 0, diamondsWon: 0, bestSpin: 0 }
@@ -35,7 +35,8 @@ const Store = {
     this.s.stats = Object.assign(this.defaults().stats, (saved || {}).stats);
     this.s.daily = Object.assign(this.defaults().daily, (saved || {}).daily);
     while (this.s.pins.length < CONFIG.pins) this.s.pins.push(null);
-    if (!Array.isArray(this.s.unlocked)) this.s.unlocked = ['a0'];
+    if (!Array.isArray(this.s.unlocked)) this.s.unlocked = [];
+    for (const id of ['a0', 'a1']) if (!this.s.unlocked.includes(id)) this.s.unlocked.push(id);
     this.s.pins = this.s.pins.map((id) => (Arenas.byId(id) ? id : null));   // drop arenas that no longer exist
     return this.s;
   },
@@ -104,8 +105,11 @@ const Store = {
     return gained;
   },
   isUnlocked(arena) { return !!arena && this.s.unlocked.includes(arena.id); },
+  // the next arena on the map you can buy (arenas unlock in order)
+  nextLocked() { return Arenas.get(this.s.unlocked.length); },
   unlockArena(arena) {
-    if (this.isUnlocked(arena) || !this.spendGems(arena.unlockCost)) return false;
+    if (!arena || this.isUnlocked(arena) || arena.index !== this.s.unlocked.length) return false;
+    if (!this.spendGems(arena.unlockCost)) return false;
     this.s.unlocked.push(arena.id);
     this.save();
     return true;

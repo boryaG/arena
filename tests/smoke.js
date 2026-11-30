@@ -31,10 +31,10 @@ fs.mkdirSync(out, { recursive: true });
     await page.waitForSelector('#home:not(.hidden)');
     await page.waitForTimeout(300);
     await shot('home');
-    check(await page.$$eval('#pins .pin:not(.empty)', (l) => l.length) === 1, 'Dilemma pinned at start');
-    check(await page.$$eval('#pins .pin.empty', (l) => l.length) === 2, 'two empty shortcuts with +');
-    check(await page.$$eval('#map .node', (l) => l.length) === 2, 'map shows 2 games');
-    check(await page.$$eval('#map .node.open', (l) => l.length) === 1, 'only Dilemma open at the start');
+    check(await page.$$eval('#pins .pin:not(.empty)', (l) => l.length) === 2, 'Dilemma and Duel pinned at start');
+    check(await page.$$eval('#pins .pin.empty', (l) => l.length) === 1, 'one empty shortcut');
+    check(await page.$$eval('#map .node.open', (l) => l.length) === 2, 'Dilemma and Duel open at the start');
+    check(await page.$$eval('#map .node.locked', (l) => l.length) === 3, 'next 3 arenas shown locked');
 
     // slot: bet coins, win diamonds
     await page.click('.quicknav [data-zone="zone-slot"]');
@@ -54,28 +54,28 @@ fs.mkdirSync(out, { recursive: true });
     await page.waitForTimeout(400);
     await shot('hub');
 
-    // Duel is locked behind 100,000 diamonds
+    // the 3rd arena is locked behind 100,000 diamonds
     await page.click('.quicknav [data-zone="zone-map"]');
     await page.waitForTimeout(700);
-    await page.click('#map .node[data-id="a1"]');
+    await page.click('#map .node[data-id="a2"]');
     check((await page.textContent('#modal')).includes('100,000'), 'unlock price shown');
     check(await page.isDisabled('#modal [data-unlock]'), 'cannot unlock without diamonds');
     await page.click('#modal [data-close]');
     await S(() => { Store.s.diamonds += 100000; Store.save(); App.refresh(); });
-    await page.click('#map .node[data-id="a1"]');
+    await page.click('#map .node[data-id="a2"]');
     await page.click('#modal [data-unlock]');
-    check(await S(() => Store.s.unlocked.includes('a1')), 'Duel unlocked');
+    check(await S(() => Store.s.unlocked.includes('a2')), 'Dilemma II unlocked');
     await page.waitForSelector('#modal:not(.hidden) .slot-opts');
     await shot('unlock');
     await page.click('#modal .btn[data-slot]');
-    check(await S(() => Store.s.pins.includes('a1')), 'Duel pinned after unlocking');
+    check(await S(() => Store.s.pins.join() === 'a0,a1,a2'), 'Dilemma II pinned in the empty shortcut');
 
     // remove a pin, then "+" -> search -> pick
     await page.click('.pin-edit');
     await page.click('[data-remove="0"]');
     await page.click('.pin-edit');
     await page.click('#pins .pin.empty');
-    check(await page.$$eval('#pick-list .pick-row', (l) => l.length) === 1, 'pinned Duel is not offered again');
+    check(await page.$$eval('#pick-list .pick-row', (l) => l.length) === 1, 'pinned arenas are not offered again');
     await page.fill('#pick-q', 'dil');
     await page.waitForTimeout(100);
     check(await page.$$eval('#pick-list .pick-row', (l) => l.length) === 1, 'search finds Dilemma');
@@ -83,7 +83,7 @@ fs.mkdirSync(out, { recursive: true });
     await page.click('#pick-list .pick-row');
     check(await S(() => Store.s.pins.includes('a0')), 'Dilemma pinned again');
     check(await page.isDisabled('#pins .pin.empty'), 'no + when every arena is pinned');
-    check(await page.$$eval('#map .node.open', (l) => l.length) === 2, 'both games open');
+    check(await page.$$eval('#map .node.open', (l) => l.length) === 3, '3 arenas open');
     await shot('map');
 
     // play arena 1 from the map (long timer so the slow headless browser can click in time)
@@ -123,6 +123,7 @@ fs.mkdirSync(out, { recursive: true });
     await page.waitForSelector('#home:not(.hidden)');
 
     // out of the match: "Leave arena" goes straight home and still counts the game
+    await S(() => { Store.s.diamonds += 100; Store.save(); });
     await page.click('.quicknav [data-zone="zone-map"]');
     await page.waitForTimeout(500);
     await page.click('#map .node[data-id="a0"]');

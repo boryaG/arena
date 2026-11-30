@@ -12,12 +12,13 @@ Locally: open `index.html` in a browser. Test: `node tests/smoke.js`.
   - **Coin chest:** +🪙500 every 2 hours, even offline, holding up to 🪙2,500.
   - **Daily bonus:** a 7-day streak.
   - **Buy coins:** any amount. This is test mode, so purchases are free for now.
-  - **Arena map** at the bottom: Dilemma (open) and Duel (unlock for 💎100,000).
+  - **Arena map** at the bottom: endless. Dilemma and Duel are open, and new arenas unlock with diamonds (first one 💎100,000).
 - **3 pinned arenas** sit on the side for one-tap play. New arenas can be pinned when they unlock, pins can be removed (✎ Edit), and "+" opens a searchable list.
 - Arenas cost diamonds to enter and the winner takes 8× the entry. Every match gives XP.
 
-## Two games
-The map has two games: **Dilemma 🃏** (two cards, red or black), open from the start, and **Duel ⚔️** (tap an animal to knock it out), which you unlock for **💎100,000**.
+## Endless map, two games
+The map alternates **Dilemma 🃏** (two cards, red or black) and **Duel ⚔️** (tap an animal to knock it out). Both are open from the start.
+After that, arenas unlock **in order** with diamonds: the 3rd (Dilemma II) costs **💎100,000** and each next one costs 1.5× more. Every pair has a new place, a new 3D look and bigger stakes.
 
 ## Duel ⚔️
 10 players. Each turn everyone has the timer to **pick another player**, and everyone who gets picked is knocked off the arena.
