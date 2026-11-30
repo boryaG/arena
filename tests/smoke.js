@@ -110,7 +110,8 @@ fs.mkdirSync(out, { recursive: true });
     check(await S(() => game.picks.has(0)), 'your pick registered');
     await page.waitForFunction(() => game.turn >= 2 || game.round >= 2 || game.phase === 'over', null, { timeout: 120000 });
     await shot('duel');
-    await page.click('#btn-back'); await page.click('#btn-back');
+    // two quick taps on back (the headless browser is too slow to click twice within the 3s window)
+    await S(() => { $('#btn-back').click(); $('#btn-back').click(); });
     await page.waitForSelector('#home:not(.hidden)');
     check(await page.isHidden('#targets'), 'target bar hidden after leaving');
 
