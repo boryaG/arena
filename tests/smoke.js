@@ -33,7 +33,8 @@ fs.mkdirSync(out, { recursive: true });
     await shot('home');
     check(await page.$$eval('#pins .pin:not(.empty)', (l) => l.length) === 1, 'Dilemma pinned at start');
     check(await page.$$eval('#pins .pin.empty', (l) => l.length) === 2, 'two empty shortcuts with +');
-    check(await page.$$eval('#map .node.open', (l) => l.length) === 1, 'only Dilemma open at level 1');
+    check(await page.$$eval('#map .node', (l) => l.length) === 2, 'map shows 2 games');
+    check(await page.$$eval('#map .node.open', (l) => l.length) === 1, 'only Dilemma open at the start');
 
     // slot: bet coins, win diamonds
     await page.click('.quicknav [data-zone="zone-slot"]');
@@ -53,31 +54,34 @@ fs.mkdirSync(out, { recursive: true });
     await page.waitForTimeout(400);
     await shot('hub');
 
-    // level up -> unlock announcement -> pin into the empty slot
-    await S(() => { Store.s.level = 5; Store.s.seenLevel = 4; Store.save(); App.goHome(); });
-    await page.waitForSelector('#modal:not(.hidden)');
-    check((await page.textContent('#modal')).includes('New arena unlocked'), 'unlock modal shown');
+    // Duel is locked behind 100,000 diamonds
+    await page.click('.quicknav [data-zone="zone-map"]');
+    await page.waitForTimeout(700);
+    await page.click('#map .node[data-id="a1"]');
+    check((await page.textContent('#modal')).includes('100,000'), 'unlock price shown');
+    check(await page.isDisabled('#modal [data-unlock]'), 'cannot unlock without diamonds');
+    await page.click('#modal [data-close]');
+    await S(() => { Store.s.diamonds += 100000; Store.save(); App.refresh(); });
+    await page.click('#map .node[data-id="a1"]');
+    await page.click('#modal [data-unlock]');
+    check(await S(() => Store.s.unlocked.includes('a1')), 'Duel unlocked');
+    await page.waitForSelector('#modal:not(.hidden) .slot-opts');
     await shot('unlock');
     await page.click('#modal .btn[data-slot]');
-    check(await S(() => Store.s.pins.includes('a4')), 'new arena pinned');
+    check(await S(() => Store.s.pins.includes('a1')), 'Duel pinned after unlocking');
 
     // remove a pin, then "+" -> search -> pick
     await page.click('.pin-edit');
     await page.click('[data-remove="0"]');
     await page.click('.pin-edit');
     await page.click('#pins .pin.empty');
-    await page.fill('#pick-q', 'duel ii');
+    await page.fill('#pick-q', 'dil');
     await page.waitForTimeout(100);
-    check(await page.$$eval('#pick-list .pick-row', (l) => l.length) === 1, 'search finds Duel II');
+    check(await page.$$eval('#pick-list .pick-row', (l) => l.length) === 1, 'search finds Dilemma');
     await shot('picker');
     await page.click('#pick-list .pick-row');
-    check(await S(() => Store.s.pins.includes('a3')), 'picked arena (Duel II) pinned');
-
-    // map: level 5 -> 5 open + 3 locked
-    await page.click('.quicknav [data-zone="zone-map"]');
-    await page.waitForTimeout(700);
-    check(await page.$$eval('#map .node.open', (l) => l.length) === 5, '5 open arenas');
-    check(await page.$$eval('#map .node.locked', (l) => l.length) === 3, '3 locked arenas teased');
+    check(await S(() => Store.s.pins.includes('a0')), 'Dilemma pinned again');
+    check(await page.$$eval('#map .node.open', (l) => l.length) === 2, 'both games open');
     await shot('map');
 
     // play arena 1 from the map (long timer so the slow headless browser can click in time)
@@ -103,17 +107,18 @@ fs.mkdirSync(out, { recursive: true });
     await page.click('#map .node[data-id="a1"]');
     check((await page.textContent('#modal')).includes('Duel'), 'duel rules shown before playing');
     await page.click('#modal [data-play]');
-    await page.waitForSelector('#targets:not(.hidden) .tgt');
+    await page.waitForFunction(() => game.phase === 'choosing' && game.turn === 1);
+    await page.waitForTimeout(600);
     check(await S(() => Store.s.diamonds) === d1 - (await S(() => Arenas.get(1).entry)), 'duel entry paid');
-    check(await page.$$eval('#targets .tgt', (l) => l.length) === 9, '9 players to pick from');
-    await page.click('#targets .tgt');
-    check(await S(() => game.picks.has(0)), 'your pick registered');
+    check(await page.$$eval('.plabel.pickable', (l) => l.length) === 9, '9 animals can be tapped');
+    const pos = await S(() => Arena3D.screenPos(game.players.find((p) => !p.isHuman && p.status === 'active')));
+    await page.mouse.click(pos.x, pos.y);
+    check(await S(() => game.picks.has(0)), 'tapping an animal in 3D picks it');
     await page.waitForFunction(() => game.turn >= 2 || game.round >= 2 || game.phase === 'over', null, { timeout: 120000 });
     await shot('duel');
     // two quick taps on back (the headless browser is too slow to click twice within the 3s window)
     await S(() => { $('#btn-back').click(); $('#btn-back').click(); });
     await page.waitForSelector('#home:not(.hidden)');
-    check(await page.isHidden('#targets'), 'target bar hidden after leaving');
 
     const ok = errors.length === 0;
     failed ||= !ok;

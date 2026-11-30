@@ -13,7 +13,7 @@ const Store = {
       chestSince: now,                       // coin chest fills from this moment
       daily: { last: null, streak: 0 },      // last claimed day (YYYY-MM-DD) and streak 1-7
       pins: ['a0', null, null],              // pinned arena ids (Dilemma)
-      seenLevel: 1,                          // highest level whose new arena was announced
+      unlocked: ['a0'],                      // arenas you can play
       bet: CONFIG.bets[0], freeSpins: 0,
       settings: { time: CONFIG.decisionTime },
       stats: { games: 0, wins: 0, falls: 0, diamondsWon: 0, bestSpin: 0 }
@@ -35,6 +35,8 @@ const Store = {
     this.s.stats = Object.assign(this.defaults().stats, (saved || {}).stats);
     this.s.daily = Object.assign(this.defaults().daily, (saved || {}).daily);
     while (this.s.pins.length < CONFIG.pins) this.s.pins.push(null);
+    if (!Array.isArray(this.s.unlocked)) this.s.unlocked = ['a0'];
+    this.s.pins = this.s.pins.map((id) => (Arenas.byId(id) ? id : null));   // drop arenas that no longer exist
     return this.s;
   },
 
@@ -89,7 +91,7 @@ const Store = {
     return { streak, ...reward };
   },
 
-  // ---------- XP and levels (level N unlocks arena N) ----------
+  // ---------- XP and levels ----------
   addXp(n) {
     const gained = [];
     this.s.xp += n;
@@ -101,7 +103,13 @@ const Store = {
     this.save();
     return gained;
   },
-  isUnlocked(arena) { return arena.level <= this.s.level; },
+  isUnlocked(arena) { return !!arena && this.s.unlocked.includes(arena.id); },
+  unlockArena(arena) {
+    if (this.isUnlocked(arena) || !this.spendGems(arena.unlockCost)) return false;
+    this.s.unlocked.push(arena.id);
+    this.save();
+    return true;
+  },
 
   // ---------- pinned arena shortcuts ----------
   setPin(slot, id) {

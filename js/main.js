@@ -50,7 +50,6 @@ const App = {
   goHome(zone = 'zone-hub') {
     this.go('home');
     this.scrollTo(zone, false);
-    if (Store.s.level > Store.s.seenLevel) this.announceUnlock();
   },
 
   scrollTo(id, smooth = true) {
@@ -58,32 +57,46 @@ const App = {
     if (box && el) box.scrollTo({ top: el.offsetTop - 8, behavior: smooth ? 'smooth' : 'auto' });
   },
 
-  // ---------- arena map: newest arenas first, a few locked ones teased above ----------
+  // ---------- arena map: the two games ----------
   renderMap() {
-    const lvl = Store.s.level;
-    const top = lvl + 3;                         // open arenas plus 3 locked ones ahead
-    const list = Array.from({ length: top }, (_, k) => Arenas.get(top - 1 - k));
-    const ROW = 118;
-    const xs = list.map((ar) => 50 + Math.sin(ar.index * 1.25) * 26);   // winding path
-    const key = lvl + '|' + Store.s.diamonds + '|' + Store.s.pins.join();
+    const list = Arenas.all().reverse();          // Duel on top, Dilemma below (you start at the bottom)
+    const key = Store.s.unlocked.join() + '|' + Store.s.diamonds + '|' + Store.s.pins.join();
     if (key === this._mapKey) return;
     this._mapKey = key;
-    const pts = list.map((ar, k) => `${xs[k]},${k * ROW + 48}`);
+    const ROW = 150, xs = [64, 36];
     const path = `<svg class="map-path" viewBox="0 0 100 ${list.length * ROW}" preserveAspectRatio="none">
-      <polyline points="${pts.join(' ')}" vector-effect="non-scaling-stroke"/></svg>`;
+      <polyline points="${list.map((_, k) => `${xs[k]},${k * ROW + 48}`).join(' ')}" vector-effect="non-scaling-stroke"/></svg>`;
     const nodes = list.map((ar, k) => {
-      const open = Store.isUnlocked(ar), current = ar.index === lvl - 1;
+      const open = Store.isUnlocked(ar);
       const pinned = Store.s.pins.includes(ar.id);
-      return `<button class="node ${open ? 'open' : 'locked'}${current ? ' current' : ''}" data-id="${ar.id}"
-          style="left:${xs[k]}%;top:${k * ROW}px">
+      const pct = Math.min(100, (Store.s.diamonds / ar.unlockCost) * 100);
+      return `<button class="node ${open ? 'open' : 'locked'}" data-id="${ar.id}" style="left:${xs[k]}%;top:${k * ROW}px">
         <span class="node-ico">${open ? ar.icon : '🔒'}${pinned ? '<i class="pin-mark">📌</i>' : ''}</span>
-        <span class="node-name">${escapeHtml(ar.name)}</span>
-        <span class="node-place">${escapeHtml(ar.place)}</span>
-        <span class="node-sub">${open ? `${gemsTxt(ar.entry)} → ${gemsTxt(ar.prize)}` : `Level ${ar.level}`}</span>
+        <span class="node-name">${ar.icon} ${escapeHtml(ar.name)}</span>
+        <span class="node-sub">${open ? `${gemsTxt(ar.entry)} → ${gemsTxt(ar.prize)}` : `Unlock: ${gemsTxt(ar.unlockCost)}`}</span>
+        ${open ? '' : `<span class="node-meter"><i style="width:${pct}%"></i></span>`}
       </button>`;
     }).join('');
     $('#map').style.height = list.length * ROW + 'px';
     $('#map').innerHTML = path + nodes;
+  },
+
+  unlockFlow(ar) {
+    const have = Store.s.diamonds, can = have >= ar.unlockCost;
+    this.modal(`<div class="m-head"><span class="m-ico">${ar.icon}</span><div><h3>Unlock ${escapeHtml(ar.name)}</h3><p>${escapeHtml(ar.place)} · 10 players</p></div></div>
+      <p class="mode-info">⚔️ <b>Duel:</b> each turn, tap an animal to knock it out. Everyone picked falls. The last 1 or 2 standing win the round ⭐. First to ⭐⭐⭐ takes the prize.</p>
+      <div class="m-stats"><div><small>Unlock price</small><b>${gemsTxt(ar.unlockCost)}</b></div><div><small>You have</small><b>${gemsTxt(have)}</b></div></div>
+      <span class="node-meter big"><i style="width:${Math.min(100, (have / ar.unlockCost) * 100)}%"></i></span>
+      <button class="btn" data-unlock ${can ? '' : 'disabled'}>${can ? `Unlock · ${gemsTxt(ar.unlockCost)}` : `Need ${gemsTxt(ar.unlockCost - have)} more`}</button>
+      ${can ? '' : '<button class="btn-ghost" data-goslot>Win diamonds in the slot</button>'}
+      <button class="btn-ghost" data-close>Close</button>`, (e) => {
+      if (e.target.closest('[data-goslot]')) { this.closeModal(); this.scrollTo('zone-slot'); return; }
+      if (!e.target.closest('[data-unlock]')) return;
+      if (!Store.unlockArena(ar)) return;
+      this.toast(`🔓 ${ar.name} unlocked!`);
+      this.refresh();
+      this.pinFlow(ar, `${ar.name} unlocked! Pin it?`);
+    });
   },
 
   // ---------- pinned shortcuts ----------
@@ -163,7 +176,7 @@ const App = {
       this.closeModal(); this.refresh();
     });
     const draw = () => {
-      const list = Arenas.search(Store.s.level, $('#pick-q').value);
+      const list = Arenas.search(Store.s.unlocked, $('#pick-q').value);
       $('#pick-list').innerHTML = list.length ? list.map((ar) => {
         const pinned = Store.s.pins.includes(ar.id);
         return `<button class="pick-row" data-pick="${ar.id}"><span class="pr-ico">${ar.icon}</span>
@@ -174,12 +187,6 @@ const App = {
     $('#pick-q').addEventListener('input', draw);
     draw();
     setTimeout(() => $('#pick-q')?.focus(), 50);
-  },
-
-  announceUnlock() {
-    const ar = Arenas.newAt(Store.s.level);
-    Store.s.seenLevel = Store.s.level; Store.save();
-    this.pinFlow(ar, `Level ${Store.s.level}! New arena unlocked`);
   },
 
   shopFlow() {
@@ -300,7 +307,7 @@ $('#map').addEventListener('click', (e) => {
   if (!n) return;
   const ar = Arenas.byId(n.dataset.id);
   if (Store.isUnlocked(ar)) App.confirmArena(ar);
-  else App.toast(`🔒 Reach level ${ar.level} to unlock ${ar.name}`);
+  else App.unlockFlow(ar);
 });
 $('#pins').addEventListener('click', (e) => {
   const x = e.target.closest('[data-remove]');

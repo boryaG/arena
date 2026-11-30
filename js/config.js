@@ -15,6 +15,7 @@ const CONFIG = {
   bets: [100, 200, 500, 1000],                                           // slot bets in coins
   coinPacks: [1000, 5000, 20000],                                        // shop (test mode: free)
   pins: 3,                                                               // pinned arena shortcuts
+  duelUnlockCost: 100000,                                                // diamonds to unlock the Duel arena
   xpNeeded: (level) => 100 + (level - 1) * 40,                           // XP from `level` to the next
   xpForMatch: ({ rounds, won, arenaIndex }) => Math.round((25 + rounds * 10 + (won ? 60 : 0)) * (1 + arenaIndex * 0.1))
 };

@@ -701,6 +701,8 @@ const Arena3D = (() => {
     const dt = Math.min(clock.getDelta(), .1);
     frameCamera(dt);
     players.forEach((p) => { if (p.m && p.anim.mode !== 'gone') animatePlayer(p, dt); if (p.card) animateCard(p, dt); });
+    const pulse = 1 + Math.sin(performance.now() / 180) * .06;
+    players.forEach((p) => { const r = p.m && p.m.ring; if (r && r.visible) r.scale.setScalar(r.userData.pulse ? pulse : 1.08); });
     pileScale += (pileTarget - pileScale) * Math.min(1, dt * 2);
     pile.scale.set(1, pileScale, 1);
     for (let i = flyers.length - 1; i >= 0; i--) {
@@ -783,6 +785,42 @@ const Arena3D = (() => {
       });
     },
     shake() { shakeT = .35; },
+
+    // Duel: where a player's body is on screen (CSS pixels), for tapping animals in 3D
+    screenPos(p) {
+      if (!p.m) return null;
+      const v = p.m.root.position.clone(); v.y += p.m.top * .45;
+      const r = renderer.domElement.getBoundingClientRect();
+      const s = project(v);
+      return { x: r.left + s.x, y: r.top + s.y };
+    },
+    // the candidate whose body is closest to a tap, within reach
+    playerAt(clientX, clientY, candidates) {
+      const reach = Math.max(48, Math.min(window.innerWidth, window.innerHeight) * .09);
+      let best = null, bestD = Infinity;
+      for (const p of candidates) {
+        const s = this.screenPos(p);
+        if (!s) continue;
+        const d = Math.hypot(s.x - clientX, (s.y - clientY) * .8);
+        if (d < bestD) { bestD = d; best = p; }
+      }
+      return bestD <= reach ? best : null;
+    },
+    // Duel: pulsing red rings under animals you can pick, a gold ring under your target
+    setRings(pickable, target) {
+      players.forEach((p) => {
+        if (!p.m) return;
+        const want = p === target ? 'gold' : pickable.includes(p) ? 'red' : null;
+        if (!p.m.ring) {
+          p.m.ring = new T.Mesh(new T.TorusGeometry(1.08, .07, 10, 48), new T.MeshBasicMaterial({ color: '#ff3b3b', transparent: true, opacity: .85 }));
+          p.m.ring.rotation.x = Math.PI / 2; p.m.ring.position.y = .04;
+          p.m.root.add(p.m.ring);
+        }
+        p.m.ring.visible = !!want;
+        if (want) p.m.ring.material.color.set(want === 'gold' ? '#ffd43b' : '#ff3b3b');
+        p.m.ring.userData.pulse = want === 'red';
+      });
+    },
 
     // Duel: glowing arcs from each picker's head to the head of the player they picked
     showTargets(pairs) {

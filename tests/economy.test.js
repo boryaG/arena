@@ -48,19 +48,20 @@ check('day 7 gives 2,500 coins + 20 diamonds', r.streak === 7 && r.coins === 250
 // XP and levels
 const lv = Store.addXp(CONFIG.xpNeeded(1) + CONFIG.xpNeeded(2) + 5);
 check('enough XP gives 2 levels', lv.join() === '2,3' && Store.s.level === 3 && Store.s.xp === 5);
-check('level 3 unlocks 3 arenas, not a 4th', Store.isUnlocked(Arenas.get(2)) && !Store.isUnlocked(Arenas.get(3)));
 
-// endless arenas
-check('arena 1 is Dilemma at Meadow Cliff, 10 in, 80 out, open at level 1', Arenas.get(0).name === 'Dilemma' && Arenas.get(0).mode === 'dilemma' && Arenas.get(0).place === 'Meadow Cliff' && Arenas.get(0).entry === 10 && Arenas.get(0).prize === 80 && Arenas.get(0).level === 1);
-check('arena 2 is Duel, unlocks at level 2', Arenas.get(1).name === 'Duel' && Arenas.get(1).mode === 'duel' && Arenas.get(1).level === 2);
-check('then Dilemma II and Duel II at a new place', Arenas.get(2).name === 'Dilemma II' && Arenas.get(3).name === 'Duel II' && Arenas.get(3).place === 'Desert Mesa');
-check('the two games keep alternating', Arenas.get(44).mode === 'dilemma' && Arenas.get(45).mode === 'duel' && Arenas.get(45).name === 'Duel XXIII');
-check('arenas keep going (arena 46 exists)', Arenas.get(45).level === 46);
-check('entry grows with each arena', Arenas.get(10).entry > Arenas.get(9).entry);
-check('byId round-trips', Arenas.byId('a7').index === 7 && Arenas.byId('zzz') === null);
-check('unlocked list is newest first', Arenas.unlocked(3).map((a) => a.index).join() === '2,1,0');
-check('level-up to 2 announces Duel', Arenas.newAt(2).name === 'Duel');
-check('search by name or place', Arenas.search(20, 'duel').length === 10 && Arenas.search(20, 'frost peak').length === 4 && Arenas.search(20, 'dilemma ii').length >= 1 && Arenas.search(20, '').length === 20);
+// the map: exactly two games
+check('map has 2 games: Dilemma and Duel', Arenas.all().map((a) => a.name).join() === 'Dilemma,Duel');
+check('Dilemma: 10 in, 80 out, open from the start', Arenas.get(0).mode === 'dilemma' && Arenas.get(0).entry === 10 && Arenas.get(0).prize === 80 && Store.isUnlocked(Arenas.get(0)));
+const duel = Arenas.byId('a1');
+check('Duel costs 100,000 diamonds to unlock', duel.mode === 'duel' && duel.unlockCost === 100000);
+check('levels do not unlock Duel', !Store.isUnlocked(duel));
+Store.s.diamonds = 99999;
+check('cannot unlock with 99,999 diamonds', Store.unlockArena(duel) === false && !Store.isUnlocked(duel) && Store.s.diamonds === 99999);
+Store.s.diamonds = 100500;
+check('unlock with 100,000 diamonds', Store.unlockArena(duel) === true && Store.isUnlocked(duel) && Store.s.diamonds === 500);
+check('unlock only once', Store.unlockArena(duel) === false && Store.s.diamonds === 500);
+check('search unlocked arenas', Arenas.search(Store.s.unlocked, 'du').length === 1 && Arenas.search(['a0'], 'duel').length === 0);
+check('unknown arena ids are ignored', Arenas.byId('a7') === null);
 
 // pins
 Store.setPin(1, 'a1');

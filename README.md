@@ -16,15 +16,14 @@ Locally: open `index.html` in a browser. Test: `node tests/smoke.js`.
 - **3 pinned arenas** sit on the side for one-tap play. New arenas can be pinned when they unlock, pins can be removed (✎ Edit), and "+" opens a searchable list.
 - Arenas cost diamonds to enter and the winner takes 8× the entry. Every match gives XP.
 
-## Two games on an endless map
-The map alternates **Dilemma 🃏** (two cards, red or black) and **Duel ⚔️** (pick a player to knock out).
-Dilemma is open from the start and Duel unlocks at level 2. Then come Dilemma II and Duel II at a new place, and so on, with bigger stakes.
+## Two games
+The map has two games: **Dilemma 🃏** (two cards, red or black), open from the start, and **Duel ⚔️** (tap an animal to knock it out), which you unlock for **💎100,000**.
 
 ## Duel ⚔️
 10 players. Each turn everyone has the timer to **pick another player**, and everyone who gets picked is knocked off the arena.
 Turns repeat until **1 or 2 are left standing**, and they win the round ⭐. If everyone gets knocked out, the round is replayed.
 All players come back for the next round. **The first to ⭐⭐⭐ takes the prize** (players who reach 3 together split it).
-Pick by tapping a name above a player or a button in the bottom bar.
+Tap an animal in the arena (red rings show who you can pick; your target gets a gold ring) or its name tag.
 
 ## Dilemma 🃏
 10 players: you and 9 bots, each a fluffy 3D animal. Pick yours in the lobby from wolf, fox, giraffe, elephant, lion, rabbit, cat, dog, bird, crocodile and kangaroo. Each round everyone has `CONFIG.decisionTime` seconds (15 by default) to pick a card:

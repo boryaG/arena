@@ -69,7 +69,7 @@ class DuelGame {
     alive.forEach((p) => { p.el.classList.remove('ready'); Arena3D.setThinking(p, true); });
     Arena3D.clearTargets();
     const humanIn = this.human.status === 'active';
-    UI.setStatus(humanIn ? '🎯 Pick a player to knock out' : 'You were knocked out. Back next round!');
+    UI.setStatus(humanIn ? '🎯 Tap an animal to knock it out' : 'You were knocked out. Back next round!');
     Duel.renderTargets(this);
 
     // bots pick a random standing player
@@ -98,6 +98,7 @@ class DuelGame {
     Arena3D.hop(p);
     if (p.isHuman) {
       UI.setStatus(`🎯 You picked ${target.name}. Waiting for others…`);
+      UI.say(target, '😱', 1200);
       Duel.renderTargets(this);
     }
     if (this.standing().every((x) => this.picks.has(x.id))) {
@@ -195,8 +196,8 @@ const Duel = {
   setMode(on, game = null) {
     this.game = on ? game : null;
     $('#hand').classList.toggle('hidden', on);
-    $('#targets').classList.toggle('hidden', !on);
     document.body.classList.toggle('duel', on);
+    if (!on) Arena3D.setRings([], null);
   },
 
   setStars(p) {
@@ -212,23 +213,24 @@ const Duel = {
     return top.length ? 'Leaders: ' + top.map((p) => `${escapeHtml(p.name)} ${'⭐'.repeat(p.duelWins)}`).join(', ') : '';
   },
 
+  // who you can tap right now: red rings in 3D + tappable name tags; your pick gets a gold ring
   renderTargets(g, locked = false) {
     const me = g.human, mine = g.picks.get(me.id);
     const canPick = !locked && g.phase === 'choosing' && me.status === 'active' && mine == null;
-    const opts = g.standing().filter((p) => p !== me);
-    $('#targets').innerHTML = opts.map((p) =>
-      `<button class="tgt${mine === p.id ? ' on' : ''}" data-pid="${p.id}" ${canPick ? '' : 'disabled'}>
-        <span class="tgt-ico">${animalById(p.species).emoji}</span>
-        <span class="tgt-nm">${escapeHtml(p.name)}</span>${p.duelWins ? `<span class="tgt-st">${'⭐'.repeat(p.duelWins)}</span>` : ''}
-      </button>`).join('');
-    // name labels in the 3D view can be tapped too
-    g.players.forEach((p) => p.el && p.el.classList.toggle('pickable', canPick && p !== me && p.status === 'active'));
+    const pickable = canPick ? g.standing().filter((p) => p !== me) : [];
+    const target = mine != null ? g.players.find((p) => p.id === mine) : null;
+    Arena3D.setRings(pickable, locked ? null : target);
+    g.players.forEach((p) => p.el && p.el.classList.toggle('pickable', pickable.includes(p)));
   }
 };
 
-$('#targets').addEventListener('click', (e) => {
-  const b = e.target.closest('.tgt');
-  if (b && Duel.game) Duel.game.submit(Duel.game.human, b.dataset.pid);
+// tap an animal in the 3D arena
+$('#scene').addEventListener('click', (e) => {
+  const g = Duel.game;
+  if (!g || g.phase !== 'choosing' || g.human.status !== 'active') return;
+  const options = g.standing().filter((p) => p !== g.human);
+  const p = Arena3D.playerAt(e.clientX, e.clientY, options);
+  if (p) g.submit(g.human, p.id);
 });
 $('#labels').addEventListener('click', (e) => {
   const l = e.target.closest('.plabel.pickable');
