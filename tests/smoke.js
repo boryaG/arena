@@ -82,7 +82,8 @@ fs.mkdirSync(out, { recursive: true });
     await shot('picker');
     await page.click('#pick-list .pick-row');
     check(await S(() => Store.s.pins.includes('a0')), 'Dilemma pinned again');
-    check(await page.isDisabled('#pins .pin.empty'), 'no + when every arena is pinned');
+    check(await page.$$eval('#pins .pin.empty', (l) => l.length) === 0, 'all 3 shortcuts filled, each arena once');
+    check(await S(() => new Set(Store.s.pins).size === 3), 'no duplicate pins');
     check(await page.$$eval('#map .node.open', (l) => l.length) === 3, '3 arenas open');
     await shot('map');
 
