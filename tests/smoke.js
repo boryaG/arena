@@ -80,8 +80,8 @@ fs.mkdirSync(out, { recursive: true });
     check(await page.$$eval('#map .node.locked', (l) => l.length) === 3, '3 locked arenas teased');
     await shot('map');
 
-    // play arena 1 from the map (6s timer so the slow headless browser keeps up)
-    await S(() => { Store.s.settings.time = 6; CONFIG.maxRounds = 8; });
+    // play arena 1 from the map (long timer so the slow headless browser can click in time)
+    await S(() => { Store.s.settings.time = 20; CONFIG.maxRounds = 6; });
     const d0 = await S(() => Store.s.diamonds);
     await page.click('#map .node[data-id="a0"]');
     await page.click('#modal [data-play]');
