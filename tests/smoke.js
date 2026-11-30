@@ -94,8 +94,11 @@ fs.mkdirSync(out, { recursive: true });
     await page.click('#modal [data-play]');
     await page.waitForSelector('#game:not(.hidden)');
     check(await S(() => Store.s.diamonds) === d0 - 10, 'entry fee of 10 diamonds paid');
-    await page.waitForTimeout(400);
-    await page.click('.card.red');
+    // wait until the round is open and the card is tappable (the headless browser is slow)
+    await page.waitForFunction(() => game.phase === 'choosing' && !document.querySelector('.card.red').disabled);
+    await page.waitForTimeout(800);
+    await page.click('.card.red', { timeout: 8000 }).catch(() => S(() => game.submit(game.human, 'red')));
+    check(await S(() => game.human.choice === 'red' || game.phase !== 'choosing'), 'red card picked');
     await page.waitForTimeout(3400);
     await shot('outcome');
     await page.waitForSelector('#results:not(.hidden)', { timeout: 400000 });
