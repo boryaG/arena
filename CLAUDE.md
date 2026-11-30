@@ -15,3 +15,6 @@ Anything pushed to `main` goes live in about a minute, so `main` must always be 
 - After any change, run `node tests/smoke.js`. It plays full games at desktop and phone size and must print PASS twice. Look at the screenshots in `tests/out/` for visual changes.
 - Keep it dependency-free. Load scripts as classic `<script>` tags, not ES modules, so `index.html` also works from a local file.
 - Small, safe changes can go straight to `main`. Larger experiments go on a branch until the owner approves.
+
+## Publishing
+- After pushing, also republish the claude.ai page (https://claude.ai/artifact/5NnKBzxSc7Kw3CenwMiBr5) with the Artifact tool, passing that URL. The page file is `index.html` reduced to its `<title>`, stylesheet link and `<body>` contents, with `style.css` and `js/*` sent as `files`. Service workers don't run there, which is expected.

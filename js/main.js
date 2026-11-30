@@ -26,5 +26,5 @@ document.addEventListener('keydown', (e) => {
 
 // Installable app (Add to Home Screen). Skipped when opened as a local file.
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js');
+  navigator.serviceWorker.register('sw.js').catch(() => {});
 }

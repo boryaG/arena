@@ -2,7 +2,7 @@
 
 A small card-based party game in plain HTML/CSS/JS, with no build step.
 
-**Play:** https://boryag.github.io/arena/. On your phone, use "Add to Home Screen" (Safari: Share menu; Chrome: ⋮ menu) to install it like an app.
+**Play:** https://claude.ai/artifact/5NnKBzxSc7Kw3CenwMiBr5 (private claude.ai page, updated by Claude after each change), or https://boryag.github.io/arena/ once GitHub Pages is turned on in Settings → Pages. On your phone, use "Add to Home Screen" (Safari: Share menu; Chrome: ⋮ menu) to install it like an app.
 Locally: open `index.html` in a browser. Test: `node tests/smoke.js`.
 
 - Each player holds 2 cards: **♥ Red = stay**, **♠ Black = leave**.
