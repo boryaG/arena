@@ -1,6 +1,3 @@
-// Amounts are shown as coins: 🪙 1,250
-const money = (n) => '🪙 ' + (Number.isInteger(n) ? n.toLocaleString('en-US') : n.toFixed(2));
-
 class Game {
   constructor({ name, time, arena, species }) {
     this.timeLimit = time;
@@ -55,7 +52,7 @@ class Game {
 
     const humanIn = this.human.status === 'active';
     UI.setHand(humanIn);
-    UI.setStatus(humanIn ? `♥ Red = grab ${money(this.prize)} (only works alone!)   ♠ Black = stay`
+    UI.setStatus(humanIn ? `♥ Red = grab ${gemsTxt(this.prize)} (only works alone!)   ♠ Black = stay`
       : 'You fell! Spectating…');
 
     const ctx = { round: this.round, timeLimit: this.timeLimit, activeCount: active.length, allPlayers: this.players };
@@ -99,20 +96,20 @@ class Game {
 
     this.phase = 'resolve';
     const res = Rules.resolveRound(active, { round: this.round, prize: this.prize, allPlayers: this.players });
-    const share = Rules.share(this.prize, res.winners);
+    const share = Math.floor(Rules.share(this.prize, res.winners));
     res.lose.forEach((p) => { p.status = 'fallen'; p.outRound = this.round; });
     res.winners.forEach((p) => { p.status = 'won'; p.outRound = this.round; p.winnings = share; });
 
     const names = (arr) => arr.map((p) => (p.isHuman ? 'You' : escapeHtml(p.name))).join(', ');
     const youWin = res.winners.length === 1 && res.winners[0].isHuman;
     const msg = {
-      solo: youWin ? `💰 You grabbed it alone and win ${money(share)}!` : `💰 ${names(res.winners)} grabbed it alone and wins ${money(share)}!`,
+      solo: youWin ? `💰 You grabbed it alone and win ${gemsTxt(share)}!` : `💰 ${names(res.winners)} grabbed it alone and wins ${gemsTxt(share)}!`,
       crowd: `${res.lose.length} players grabbed for the money. They all fall!`,
       allRed: 'Everyone grabbed at once. Nobody falls!',
       noRed: 'Nobody went for the money…',
-      tie: `Only 2 left! ${names(res.winners)} split the prize: ${money(share)} each`,
-      lastStanding: youWin ? `You're the last one standing and win ${money(share)}!` : `${names(res.winners)} is the last one standing and wins ${money(share)}!`,
-      timeLimit: `Round limit reached. ${res.winners.length} players split it: ${money(share)} each`
+      tie: `Only 2 left! ${names(res.winners)} split the prize: ${gemsTxt(share)} each`,
+      lastStanding: youWin ? `You're the last one standing and win ${gemsTxt(share)}!` : `${names(res.winners)} is the last one standing and wins ${gemsTxt(share)}!`,
+      timeLimit: `Round limit reached. ${res.winners.length} players split it: ${gemsTxt(share)} each`
     }[res.reason];
     UI.setStatus(msg);
     UI.log(`<b>R${this.round}</b> ` + msg);
@@ -129,15 +126,16 @@ class Game {
   end() {
     this.phase = 'over';
     clearInterval(this.timerId);
-    const st = Store.s.stats;
+    const st = Store.s.stats, h = this.human;
     st.games++;
-    if (this.human.status === 'won') {
-      Store.earn(this.human.winnings);
-      st.wins++; st.coinsWon += this.human.winnings;
-    }
-    if (this.human.status === 'fallen') st.falls++;
+    if (h.status === 'won') { Store.addGems(h.winnings); st.wins++; st.diamondsWon += h.winnings; }
+    if (h.status === 'fallen') st.falls++;
+    const rounds = h.status === 'fallen' ? h.outRound - 1 : this.round;
+    const xp = CONFIG.xpForMatch({ rounds, won: h.status === 'won', arenaIndex: this.arena.index });
+    const levels = Store.addXp(xp);
     Store.save();
     UI.setWallet(Store.s);
-    setTimeout(() => this.alive && UI.showResults(this.players, this.prize, this.arena), 1200);
+    this.reward = { xp, levels };
+    setTimeout(() => this.alive && UI.showResults(this.players, this.prize, this.arena, this.reward), 1200);
   }
 }

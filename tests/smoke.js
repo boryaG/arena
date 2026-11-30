@@ -1,5 +1,5 @@
-// Plays the whole app headlessly at desktop and phone size and fails on any JS error:
-// first-launch welcome -> lobby -> slot spin -> arena match -> results -> lobby.
+// Walks the whole app headlessly at desktop and phone size and fails on any JS error or failed check:
+// welcome -> home (slot, shop, daily) -> unlock + pin -> pin picker with search -> map -> match -> results.
 // Run: node tests/smoke.js   (screenshots go to tests/out/)
 // Uses ?quality=low because the headless browser renders 3D on the CPU.
 const { chromium } = require('playwright');
@@ -16,55 +16,86 @@ fs.mkdirSync(out, { recursive: true });
     const page = await browser.newPage({ viewport: vp });
     const errors = [];
     const check = (cond, msg) => { if (!cond) errors.push('CHECK FAILED: ' + msg); };
+    const S = (f) => page.evaluate(f);
+    const shot = (name) => page.screenshot({ path: `${out}/${vp.n}-${name}.png` });
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     await page.goto(url);
 
-    // first launch: welcome screen
+    // first launch
     await page.waitForSelector('#welcome:not(.hidden)');
-    check(await page.isDisabled('#btn-welcome'), 'start button disabled without a name');
+    check(await page.isDisabled('#btn-welcome'), 'start disabled without a name');
     await page.fill('#w-name', 'Tester');
     await page.click('#w-animals .ani[data-id="lion"]');
-    await page.screenshot({ path: `${out}/${vp.n}-welcome.png` });
     await page.click('#btn-welcome');
-    await page.waitForSelector('#lobby:not(.hidden)');
-    check(await page.textContent('.js-name') === 'Tester', 'name shown in lobby');
-    check(await page.$$eval('.arena-card', (l) => l.length) === 2, 'two arenas');
-    check(await page.$$eval('.arena-card.locked', (l) => l.length) === 1, 'second arena locked');
-    await page.screenshot({ path: `${out}/${vp.n}-lobby.png` });
+    await page.waitForSelector('#home:not(.hidden)');
+    await page.waitForTimeout(300);
+    await shot('home');
+    check(await page.$$eval('#pins .pin:not(.empty)', (l) => l.length) === 1, 'one pinned arena at start');
+    check(await page.$$eval('#pins .pin.empty', (l) => l.length) === 2, 'two empty shortcuts with +');
 
-    // reload: no welcome screen the second time
-    await page.reload();
-    await page.waitForSelector('#lobby:not(.hidden)');
-    check(await page.evaluate(() => Store.s.settings.time) === 5, 'default decision time is 5s');
-
-    // slot: one spin uses a spin
-    await page.click('#btn-slot');
-    await page.waitForSelector('#slot:not(.hidden)');
-    const before = await page.evaluate(() => Store.s.spins);
+    // slot: bet coins, win diamonds
+    await page.click('.quicknav [data-zone="zone-slot"]');
+    const c0 = await S(() => Store.s.coins);
     await page.click('#btn-spin');
     await page.waitForFunction(() => !SlotUI.spinning, null, { timeout: 30000 });
-    const after = await page.evaluate(() => Store.s.spins);
-    check(after === before - 1 || after === before + 4, `spin used (${before} -> ${after})`);
-    await page.screenshot({ path: `${out}/${vp.n}-slot.png` });
-    await page.click('#slot .js-to-lobby');
+    check(await S(() => Store.s.coins) === c0 - 100, 'spin costs 100 coins');
+    await shot('slot');
 
-    // arena match (6s timer so the slow headless browser can keep up)
-    await page.evaluate(() => { Store.s.settings.time = 6; CONFIG.maxRounds = 8; });
-    const coins0 = await page.evaluate(() => Store.s.coins);
-    await page.click('.arena-card.open');
+    // shop (test mode) and daily bonus
+    await page.click('.coin-pill');
+    await page.click('[data-buy="5000"]');
+    check(await S(() => Store.s.coins) === c0 - 100 + 5000, 'bought 5,000 coins');
+    await page.click('.quicknav [data-zone="zone-hub"]');
+    await page.click('#btn-daily');
+    check(await page.isDisabled('#btn-daily'), 'daily claimed once');
+    await page.waitForTimeout(400);
+    await shot('hub');
+
+    // level up -> unlock announcement -> pin into the empty slot
+    await S(() => { Store.s.level = 5; Store.s.seenLevel = 4; Store.save(); App.goHome(); });
+    await page.waitForSelector('#modal:not(.hidden)');
+    check((await page.textContent('#modal')).includes('New arena unlocked'), 'unlock modal shown');
+    await shot('unlock');
+    await page.click('#modal .btn[data-slot]');
+    check(await S(() => Store.s.pins.includes('a4')), 'new arena pinned');
+
+    // remove a pin, then "+" -> search -> pick
+    await page.click('.pin-edit');
+    await page.click('[data-remove="0"]');
+    await page.click('.pin-edit');
+    await page.click('#pins .pin.empty');
+    await page.fill('#pick-q', 'frost');
+    await page.waitForTimeout(100);
+    check(await page.$$eval('#pick-list .pick-row', (l) => l.length) === 1, 'search finds Frost Peak');
+    await shot('picker');
+    await page.click('#pick-list .pick-row');
+    check(await S(() => Store.s.pins.includes('a2')), 'picked arena pinned');
+
+    // map: level 5 -> 5 open + 3 locked
+    await page.click('.quicknav [data-zone="zone-map"]');
+    await page.waitForTimeout(700);
+    check(await page.$$eval('#map .node.open', (l) => l.length) === 5, '5 open arenas');
+    check(await page.$$eval('#map .node.locked', (l) => l.length) === 3, '3 locked arenas teased');
+    await shot('map');
+
+    // play arena 1 from the map (6s timer so the slow headless browser keeps up)
+    await S(() => { Store.s.settings.time = 6; CONFIG.maxRounds = 8; });
+    const d0 = await S(() => Store.s.diamonds);
+    await page.click('#map .node[data-id="a0"]');
+    await page.click('#modal [data-play]');
     await page.waitForSelector('#game:not(.hidden)');
-    check(await page.evaluate(() => Store.s.coins) === coins0 - 100, 'entry fee paid');
+    check(await S(() => Store.s.diamonds) === d0 - 10, 'entry fee of 10 diamonds paid');
     await page.waitForTimeout(400);
     await page.click('.card.red');
     await page.waitForTimeout(3400);
-    await page.screenshot({ path: `${out}/${vp.n}-outcome.png` });
+    await shot('outcome');
     await page.waitForSelector('#results:not(.hidden)', { timeout: 400000 });
-    await page.screenshot({ path: `${out}/${vp.n}-results.png` });
-    const rows = await page.$$eval('#results-list li', (l) => l.length);
-    check(rows === 10, `10 players in results (${rows})`);
+    await shot('results');
+    check(await page.$$eval('#results-list li', (l) => l.length) === 10, '10 players in results');
+    check((await page.textContent('#results-reward')).includes('XP'), 'XP shown in results');
     await page.click('#btn-lobby');
-    await page.waitForSelector('#lobby:not(.hidden)');
+    await page.waitForSelector('#home:not(.hidden)');
 
     const ok = errors.length === 0;
     failed ||= !ok;

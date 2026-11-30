@@ -6,11 +6,15 @@ A small 3D card party game in plain HTML/CSS/JS (Three.js vendored in `js/vendor
 Locally: open `index.html` in a browser. Test: `node tests/smoke.js`.
 
 ## How the app works
-- **First launch:** enter your name and pick your animal. Change them later in Settings (gear icon in the lobby).
-- **Lobby:** coins, spins, settings, arenas and the Lucky Slot.
-- **Arenas:** Meadow Cliff costs 🪙100 to enter and the winner takes 🪙800. Desert Mesa is locked for now.
-- **Lucky Slot:** a 3×3 slot with 5 lines (3 rows and 2 diagonals). Spins refill, one every 5 minutes up to 20.
-- Decision time is **5 seconds** by default and can be changed in Settings.
+- **First launch:** enter your name and pick your animal. Change them later in Settings (gear icon).
+- **Home** scrolls vertically:
+  - **Lucky Slot** at the top: bet coins (100 to 1,000) and win 💎 diamonds.
+  - **Coin chest:** +🪙500 every 2 hours, even offline, holding up to 🪙2,500.
+  - **Daily bonus:** a 7-day streak.
+  - **Buy coins:** any amount. This is test mode, so purchases are free for now.
+  - **Arena map** at the bottom: endless. Each new level unlocks the next arena.
+- **3 pinned arenas** sit on the side for one-tap play. New arenas can be pinned when they unlock, pins can be removed (✎ Edit), and "+" opens a searchable list.
+- Arenas cost diamonds to enter and the winner takes 8× the entry. Every match gives XP.
 
 ## Rules
 10 players: you and 9 bots, each a fluffy 3D animal. Pick yours in the lobby from wolf, fox, giraffe, elephant, lion, rabbit, cat, dog, bird, crocodile and kangaroo. Each round everyone has `CONFIG.decisionTime` seconds (15 by default) to pick a card:

@@ -1,4 +1,4 @@
-// Unit tests for the save (spins refill, spending) and the slot payouts.
+// Unit tests: save, coin chest, daily bonus, XP/levels, pins, endless arenas and slot payouts.
 // Run: node tests/economy.test.js
 const fs = require('fs');
 const path = require('path');
@@ -6,50 +6,82 @@ const vm = require('vm');
 const mem = {};
 const ctx = { localStorage: { getItem: (k) => mem[k] ?? null, setItem: (k, v) => (mem[k] = v) }, Math, Date, JSON };
 vm.createContext(ctx);
-const src = ['config.js', 'store.js', 'slot.js'].map((f) => fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8')).join('\n');
-vm.runInContext(src + '\nthis.CONFIG = CONFIG; this.Store = Store; this.SlotLogic = SlotLogic; this.SLOT = SLOT;', ctx);
-const { Store, SlotLogic, CONFIG } = ctx;
+const src = ['config.js', 'arenas.js', 'store.js', 'slot.js'].map((f) => fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8')).join('\n');
+vm.runInContext(src + '\nObject.assign(this, { CONFIG, Store, SlotLogic, SLOT, Arenas });', ctx);
+const { Store, SlotLogic, CONFIG, Arenas } = ctx;
 
 let fails = 0;
 const check = (name, cond) => { if (!cond) fails++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name}`); };
 
-const T0 = 1_000_000_000_000, MIN = 60_000;
+const H = 3600_000, T0 = new Date(2026, 0, 10, 12, 0, 0).getTime();
 Store.load(T0);
-check('new player starts with 600 coins and 20 spins', Store.s.coins === 600 && Store.s.spins === 20);
+check('new player: 1,000 coins, 30 diamonds, level 1', Store.s.coins === 1000 && Store.s.diamonds === 30 && Store.s.level === 1);
 check('new player has no name yet', Store.isNew());
 check('default decision time is 5s', Store.s.settings.time === 5);
+check('first arena is pinned by default', Store.s.pins[0] === 'a0' && Store.s.pins.length === 3);
 Store.setProfile('Bo', 'lion');
 Store.load(T0);
-check('profile is saved', Store.s.name === 'Bo' && Store.s.animal === 'lion' && !Store.isNew());
+check('profile is saved', Store.s.name === 'Bo' && Store.s.animal === 'lion');
 
-check('cannot spend more than you have', Store.spend(10_000) === false && Store.s.coins === 600);
-check('spending reduces coins', Store.spend(100) === true && Store.s.coins === 500);
+// coin chest
+check('chest is empty at start', Store.chestAmount(T0) === 0);
+check('chest has 500 after 2 hours', Store.chestAmount(T0 + 2 * H) === 500);
+check('chest caps at 2,500 (5 refills)', Store.chestAmount(T0 + 48 * H) === 2500);
+check('next refill in 1h after 3h', Store.chestNextMs(T0 + 3 * H) === H);
+const c0 = Store.s.coins;
+check('collect after 5h gives 1,000', Store.collectChest(T0 + 5 * H) === 1000 && Store.s.coins === c0 + 1000);
+check('partial progress kept after collecting', Store.chestNextMs(T0 + 5 * H) === H);
 
-Store.s.spins = 3; Store.s.lastRefill = T0;
-Store.refill(T0 + 12 * MIN);
-check('2 spins refill after 12 minutes', Store.s.spins === 5);
-check('next spin due in 3 minutes', Store.nextSpinMs(T0 + 12 * MIN) === 3 * MIN);
-Store.refill(T0 + 24 * 60 * MIN);
-check('refill stops at 20', Store.s.spins === 20);
+// daily bonus
+const day = (n) => T0 + n * 24 * H;
+check('daily can be claimed', Store.canClaimDaily(day(0)));
+let r = Store.claimDaily(day(0));
+check('day 1 gives 300 coins', r.streak === 1 && r.coins === 300);
+check('only once per day', Store.claimDaily(day(0)) === null);
+r = Store.claimDaily(day(1));
+check('next day continues the streak', r.streak === 2 && r.coins === 500);
+r = Store.claimDaily(day(3));
+check('missing a day resets the streak', r.streak === 1);
+for (let i = 4; i <= 9; i++) r = Store.claimDaily(day(i));
+check('day 7 gives 2,500 coins + 20 diamonds', r.streak === 7 && r.coins === 2500 && r.diamonds === 20);
 
-const g = (rows) => rows.map((r) => r.split(' '));
-let r = SlotLogic.evaluate(g(['crown crown crown', 'heart spade star', 'gem heart spade']));
-check('top row of crowns pays 600', r.coins === 600 && r.wins.length === 1);
-r = SlotLogic.evaluate(g(['gem heart spade', 'heart gem star', 'spade star gem']));
-check('diagonal of gems pays 300', r.coins === 300);
-r = SlotLogic.evaluate(g(['spin heart star', 'star spin heart', 'heart star spin']));
-check('3 spin symbols give 5 spins', r.spins === 5 && r.coins === 0);
-r = SlotLogic.evaluate(g(['coin heart star', 'star gem heart', 'heart star coin']));
-check('scattered coins pay 5 each', r.coins === 10 && r.wins.length === 0);
-r = SlotLogic.evaluate(g(['coin coin coin', 'star gem heart', 'heart star spade']));
-check('coin line pays 100 + 3 scatter', r.coins === 115);
+// XP and levels
+const lv = Store.addXp(CONFIG.xpNeeded(1) + CONFIG.xpNeeded(2) + 5);
+check('enough XP gives 2 levels', lv.join() === '2,3' && Store.s.level === 3 && Store.s.xp === 5);
+check('level 3 unlocks arena 3, not arena 4', Store.isUnlocked(Arenas.get(2)) && !Store.isUnlocked(Arenas.get(3)));
 
-// average payout over many spins, so the economy stays sane
-let rnd = 7; const R = () => (rnd = (rnd * 16807) % 2147483647) / 2147483647;
-let total = 0; const N = 200_000;
-for (let i = 0; i < N; i++) total += SlotLogic.evaluate(SlotLogic.roll(R)).coins;
-const avg = total / N;
-check(`average spin pays 15-35 coins (got ${avg.toFixed(1)})`, avg > 15 && avg < 35);
+// endless arenas
+check('arena 0 is Meadow Cliff, 10 in, 80 out', Arenas.get(0).name === 'Meadow Cliff' && Arenas.get(0).entry === 10 && Arenas.get(0).prize === 80);
+check('arenas keep going (arena 45 exists)', Arenas.get(45).name.endsWith(' III') && Arenas.get(45).level === 46);
+check('entry grows with each arena', Arenas.get(10).entry > Arenas.get(9).entry);
+check('byId round-trips', Arenas.byId('a7').index === 7 && Arenas.byId('zzz') === null);
+check('unlocked list is newest first', Arenas.unlocked(3).map((a) => a.index).join() === '2,1,0');
+check('search by name', Arenas.search(20, 'frost').length === 1 && Arenas.search(20, '').length === 20);
+
+// pins
+Store.setPin(1, 'a2');
+check('pin into empty slot', Store.s.pins.join() === 'a0,a2,');
+Store.setPin(0, 'a2');
+check('pinning again moves it (no duplicates)', Store.s.pins.join() === 'a2,,');
+Store.removePin(0);
+check('remove pin', Store.emptyPin() === 0);
+
+// slot: pays diamonds, scaled by bet
+const g = (rows) => rows.map((x) => x.split(' '));
+let o = SlotLogic.payout(g(['crown crown crown', 'heart spade star', 'coin heart spade']), 100);
+check('crowns on a line pay 200 diamonds at bet 100', o.gems === 200);
+o = SlotLogic.payout(g(['crown crown crown', 'heart spade star', 'coin heart spade']), 500);
+check('same win pays 1,000 at bet 500', o.gems === 1000);
+o = SlotLogic.payout(g(['gem heart spade', 'star gem heart', 'spade star coin']), 100);
+check('scattered diamonds pay 1 each', o.gems === 2 && o.wins.length === 0);
+o = SlotLogic.payout(g(['spin heart star', 'star spin heart', 'heart star spin']), 100);
+check('3 spin symbols give free spins', o.spins > 0 && o.gems === 0);
+
+let seed = 7; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+let total = 0, hits = 0; const N = 200_000;
+for (let i = 0; i < N; i++) { const x = SlotLogic.payout(SlotLogic.roll(R), 100).gems; total += x; if (x) hits++; }
+check(`a 100-coin spin pays 4-8 diamonds on average (got ${(total / N).toFixed(2)})`, total / N > 4 && total / N < 8);
+check(`most spins pay something (got ${Math.round(hits / N * 100)}%)`, hits / N > .5);
 
 console.log(fails ? `${fails} FAILED` : 'All economy tests passed');
 process.exit(fails ? 1 : 0);

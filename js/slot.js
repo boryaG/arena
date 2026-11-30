@@ -1,19 +1,21 @@
 /*
- * Lucky Slot: 3x3 grid, 5 lines (3 rows + 2 diagonals).
- * 3 of a kind on a line pays `pay` coins; 3 spin symbols give free spins.
- * Every coin symbol anywhere also pays SLOT.scatter coins.
+ * Lucky Slot: bet coins, win diamonds. 3x3 grid, 5 lines (3 rows + 2 diagonals).
+ * Pays are diamonds at a 100-coin bet and scale with the bet.
+ * 3 of a kind on a line pays `pay`; 3 spin symbols give free spins.
+ * Every diamond (gem) symbol anywhere also pays SLOT.scatter.
  */
 const SLOT = {
-  scatter: 5,
+  scatter: 1,
+  freeSpins: 3,
   symbols: [
-    { id: 'spade', weight: 22, pay: 60 },
-    { id: 'heart', weight: 22, pay: 60 },
-    { id: 'coin',  weight: 18, pay: 100 },
-    { id: 'star',  weight: 14, pay: 150 },
-    { id: 'gem',   weight: 10, pay: 300 },
-    { id: 'crown', weight: 7,  pay: 600 },
-    { id: 'spin',  weight: 5,  spins: 5 },
-    { id: 'chest', weight: 2,  pay: 2500 }
+    { id: 'spade', weight: 22, pay: 20 },
+    { id: 'heart', weight: 22, pay: 20 },
+    { id: 'coin',  weight: 18, pay: 35 },
+    { id: 'star',  weight: 14, pay: 55 },
+    { id: 'gem',   weight: 10, pay: 100 },
+    { id: 'crown', weight: 7,  pay: 200 },
+    { id: 'spin',  weight: 5,  spins: 3 },
+    { id: 'chest', weight: 2,  pay: 900 }
   ],
   lines: [
     [[0, 0], [0, 1], [0, 2]], [[1, 0], [1, 1], [1, 2]], [[2, 0], [2, 1], [2, 2]],
@@ -31,6 +33,11 @@ const SlotLogic = {
   },
   // grid[row][col]
   roll(rnd = Math.random) { return [0, 1, 2].map(() => [0, 1, 2].map(() => this.pick(rnd))); },
+  // diamonds for a grid at a given bet
+  payout(grid, bet) {
+    const r = this.evaluate(grid);
+    return { ...r, gems: Math.round(r.gems * bet / 100) };
+  },
   evaluate(grid) {
     let coins = 0, spins = 0;
     const wins = [];
@@ -44,9 +51,10 @@ const SlotLogic = {
     });
     const scatterCells = [];
     grid.forEach((row, r) => row.forEach((id, c) => {
-      if (id === 'coin') { coins += SLOT.scatter; scatterCells.push([r, c]); }
+      if (id === 'gem') { coins += SLOT.scatter; scatterCells.push([r, c]); }
     }));
-    return { coins, spins, wins, scatterCells };
+    // `coins` here is the diamond payout at a 100-coin bet
+    return { gems: coins, spins, wins, scatterCells };
   }
 };
 
@@ -71,38 +79,54 @@ const SlotUI = {
     this.grid = SlotLogic.roll();
     this.drawStatic();
     $('#btn-spin').addEventListener('click', () => this.spin());
-    $('#paytable').innerHTML = SLOT.symbols.map((s) =>
+    $('#bets').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-bet]');
+      if (!b || this.spinning) return;
+      Store.s.bet = +b.dataset.bet; Store.save(); App.refresh();
+    });
+    $('#bets').innerHTML = CONFIG.bets.map((b) => `<button type="button" data-bet="${b}">${coinsTxt(b)}</button>`).join('');
+    this.drawPaytable();
+  },
+
+  drawPaytable() {
+    const k = Store.s.bet / 100;
+    $('#paytable').innerHTML = `<p class="hint">Diamonds at your bet of ${coinsTxt(Store.s.bet)}:</p>` + SLOT.symbols.map((s) =>
       `<div class="pay-row"><span class="pay-sym">${slotSvg(s.id)}${slotSvg(s.id)}${slotSvg(s.id)}</span>
-       <b>${s.spins ? `+${s.spins} spins` : `🪙 ${s.pay}`}</b></div>`).join('') +
-      `<div class="pay-row"><span class="pay-sym">${slotSvg('coin')}</span><b>🪙 ${SLOT.scatter} each, anywhere</b></div>`;
+       <b>${s.spins ? `+${s.spins} free spins` : gemsTxt(Math.round(s.pay * k))}</b></div>`).join('') +
+      `<div class="pay-row"><span class="pay-sym">${slotSvg('gem')}</span><b>${gemsTxt(Math.round(SLOT.scatter * k))} each, anywhere</b></div>`;
   },
 
   cellsHtml(ids) { return ids.map((id) => `<div class="cell" data-sym="${id}">${slotSvg(id)}</div>`).join(''); },
 
   drawStatic() {
     document.querySelectorAll('#reels .reel').forEach((reel, c) => {
-      reel.querySelector('.strip').innerHTML = this.cellsHtml([0, 1, 2].map((r) => this.grid[r][c]));
-      reel.querySelector('.strip').style.transition = 'none';
-      reel.querySelector('.strip').style.transform = 'translateY(0)';
+      const strip = reel.querySelector('.strip');
+      strip.innerHTML = this.cellsHtml([0, 1, 2].map((r) => this.grid[r][c]));
+      strip.style.transition = 'none';
+      strip.style.transform = 'translateY(0)';
     });
   },
 
   refresh() {
-    const btn = $('#btn-spin');
-    btn.disabled = this.spinning || Store.s.spins <= 0;
-    btn.textContent = Store.s.spins > 0 ? 'SPIN' : 'No spins left';
-    const ms = Store.nextSpinMs();
-    $('#slot-refill').textContent = Store.s.spins >= Store.MAX_SPINS
-      ? `Spins full (${Store.MAX_SPINS})`
-      : `+1 free spin in ${fmtTime(ms)}`;
+    const s = Store.s, btn = $('#btn-spin');
+    document.querySelectorAll('#bets [data-bet]').forEach((b) => b.classList.toggle('on', +b.dataset.bet === s.bet));
+    if (this._bet !== s.bet) { this._bet = s.bet; this.drawPaytable(); }
+    const free = s.freeSpins > 0, afford = s.coins >= s.bet;
+    btn.disabled = this.spinning || (!free && !afford);
+    btn.textContent = free ? `FREE SPIN (${s.freeSpins})` : afford ? `SPIN · ${coinsTxt(s.bet)}` : `Need ${coinsTxt(s.bet)}`;
+    $('#slot-hint').textContent = !free && !afford ? 'Collect your coin chest or buy coins below' : 'Bet coins, win diamonds';
   },
 
   async spin() {
-    if (this.spinning || !Store.useSpin()) return;
+    if (this.spinning) return;
+    const s = Store.s, bet = s.bet;
+    if (s.freeSpins > 0) { s.freeSpins--; Store.save(); }
+    else if (!Store.spendCoins(bet)) return;
     this.spinning = true;
     App.refresh();
-    $('#slot-win').classList.remove('big', 'show');
-    $('#slot-win').textContent = 'Spinning…';
+    const msg = $('#slot-win');
+    msg.classList.remove('big', 'show');
+    msg.textContent = 'Spinning…';
     document.querySelectorAll('#reels .cell').forEach((c) => c.classList.remove('win'));
 
     const result = SlotLogic.roll();
@@ -125,19 +149,18 @@ const SlotUI = {
     this.grid = result;
     this.drawStatic();
 
-    const out = SlotLogic.evaluate(result);
+    const out = SlotLogic.payout(result, bet);
     const cellEl = (r, c) => reels[c].querySelectorAll('.cell')[r];
     out.wins.forEach((w) => w.cells.forEach(([r, c]) => cellEl(r, c).classList.add('win')));
     out.scatterCells.forEach(([r, c]) => cellEl(r, c).classList.add('win'));
-    if (out.coins) Store.earn(out.coins);
-    if (out.spins) Store.addSpins(out.spins);
-    Store.s.stats.bestSpin = Math.max(Store.s.stats.bestSpin, out.coins);
+    if (out.gems) Store.addGems(out.gems);
+    if (out.spins) { s.freeSpins += SLOT.freeSpins; }
+    s.stats.bestSpin = Math.max(s.stats.bestSpin, out.gems);
     Store.save();
 
-    const msg = $('#slot-win');
     const parts = [];
-    if (out.coins) parts.push(`+🪙 ${out.coins}`);
-    if (out.spins) parts.push(`+${out.spins} spins`);
+    if (out.gems) parts.push(`+${gemsTxt(out.gems)}`);
+    if (out.spins) parts.push(`+${SLOT.freeSpins} free spins`);
     msg.textContent = parts.length ? (out.wins.length ? 'WIN! ' : '') + parts.join('  ') : 'No luck. Try again!';
     msg.classList.add('show');
     msg.classList.toggle('big', out.wins.length > 0);

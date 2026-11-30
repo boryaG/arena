@@ -47,7 +47,7 @@ const UI = {
   setRound(r) { $('#hud-round').textContent = `Round ${r}`; },
   setStatus(t) { $('#hud-status').textContent = t; },
   setAlive(active, total) { $('#hud-alive').textContent = `👥 ${active}/${total}`; },
-  setPrize(n) { $('#hud-prize').textContent = `🪙 ${money(n)}`; },
+  setPrize(n) { $('#hud-prize').textContent = gemsTxt(n); },
 
   setMe(p, wallet) {
     $('#me-avatar').textContent = animalById(p.species).emoji;
@@ -55,7 +55,7 @@ const UI = {
     this.setWallet(wallet);
   },
   setWallet(s) {
-    $('#me-coins').textContent = (s.coins || 0).toLocaleString('en-US');
+    $('#me-coins').textContent = fmtNum(s.diamonds || 0);
     $('#me-wins').textContent = s.stats ? s.stats.wins : 0;
   },
 
@@ -120,7 +120,7 @@ const UI = {
       p.el.classList.add('winner');
       if (p.meEl) p.meEl.classList.add('gone');
       Arena3D.win(p);
-      this.say(p, `${pick(winners.length === 2 ? LINES.tie : LINES.win)} +${money(share)}`, 0);
+      this.say(p, `${pick(winners.length === 2 ? LINES.tie : LINES.win)} +${gemsTxt(share)}`, 0);
     });
     if (winners.length) Arena3D.coinsTo(winners);
 
@@ -137,24 +137,25 @@ const UI = {
     while (l.children.length > 4) l.lastChild.remove();
   },
 
-  showResults(players, prize, arena) {
+  showResults(players, prize, arena, reward = { xp: 0, levels: [] }) {
     const winners = players.filter((p) => p.status === 'won');
     const me = players.find((p) => p.isHuman);
     $('#results-title').textContent = me.status === 'won'
-      ? (winners.length > 1 ? `You split the prize: ${money(me.winnings)}!` : `You won ${money(me.winnings)}!`)
-      : winners.length > 1 ? `${winners.map((p) => p.name).join(' & ')} split ${money(prize)}`
-      : `${winners[0]?.name ?? 'Nobody'} won ${money(prize)}`;
-    $('#results-reward').textContent = me.status === 'won'
-      ? `+${money(me.winnings)} added to your coins`
-      : `Entry fee: ${money(arena.entry)}. Better luck next time!`;
+      ? (winners.length > 1 ? `You split the prize: ${gemsTxt(me.winnings)}!` : `You won ${gemsTxt(me.winnings)}!`)
+      : winners.length > 1 ? `${winners.map((p) => p.name).join(' & ')} split ${gemsTxt(prize)}`
+      : `${winners[0]?.name ?? 'Nobody'} won ${gemsTxt(prize)}`;
+    const lvl = reward.levels.length ? `  ·  Level ${reward.levels[reward.levels.length - 1]}! New arena unlocked` : '';
+    $('#results-reward').textContent = (me.status === 'won'
+      ? `+${gemsTxt(me.winnings)}  ·  +${reward.xp} XP`
+      : `+${reward.xp} XP  ·  entry was ${gemsTxt(arena.entry)}`) + lvl;
     const again = $('#btn-again');
-    again.disabled = Store.s.coins < arena.entry;
-    again.textContent = again.disabled ? `Need ${money(arena.entry)} to play again` : `Play again (${money(arena.entry)})`;
+    again.disabled = Store.s.diamonds < arena.entry;
+    again.textContent = again.disabled ? `Need ${gemsTxt(arena.entry)} to play again` : `Play again (${gemsTxt(arena.entry)})`;
     const order = { won: 0, active: 1, fallen: 2 };
     const sorted = [...players].sort((a, b) =>
       order[a.status] - order[b.status] || (b.outRound ?? 99) - (a.outRound ?? 99));
     $('#results-list').innerHTML = sorted.map((p) => {
-      const what = p.status === 'won' ? `🏆 Won ${money(p.winnings)}`
+      const what = p.status === 'won' ? `🏆 Won ${gemsTxt(p.winnings)}`
         : p.status === 'active' ? '😐 Stayed, won nothing'
         : `💀 Fell in round ${p.outRound}`;
       return `<li class="${p.isHuman ? 'me' : ''} ${p.status}"><span class="dot" style="background:${p.color}"></span>

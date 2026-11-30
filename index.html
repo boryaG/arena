@@ -31,38 +31,85 @@
     </div>
   </section>
 
-  <!-- LOBBY -->
-  <section id="lobby" class="screen hidden">
-    <div class="panel lobby">
-      <div class="lobby-top">
-        <div class="me-chip"><span class="me-emoji js-emoji"></span>
-          <div class="me-txt"><div class="me-nm js-name"></div><div class="me-sub">🏆 <span class="js-wins"></span> wins</div></div>
+  <!-- HOME: slot (top) · coin chest + daily bonus (middle) · arena map (bottom) · pinned arenas (side) -->
+  <section id="home" class="screen hidden">
+    <header class="topbar">
+      <div class="me-chip"><span class="me-emoji js-emoji"></span>
+        <div class="me-txt"><div class="me-nm js-name"></div>
+          <div class="lvl"><span class="lvl-n">Lv <b class="js-level"></b></span><span class="xpbar"><i class="js-xpfill"></i></span></div>
         </div>
-        <button id="btn-settings" class="icon-btn" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.3 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
       </div>
-      <div class="wallet-row"><span class="pill big js-coins"></span><span class="pill big js-spins"></span></div>
+      <div class="wallet">
+        <button class="pill coin-pill js-coins js-open-shop" title="Buy coins"></button>
+        <span class="pill gem-pill js-gems"></span>
+      </div>
+      <button id="btn-settings" class="icon-btn" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.3 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
+    </header>
 
-      <h2 class="sec">Arenas</h2>
-      <div id="arena-list" class="arena-list"></div>
+    <div id="home-scroll" class="home-scroll">
+      <section id="zone-slot" class="zone">
+        <h2 class="zone-title">Lucky Slot <small id="slot-hint"></small></h2>
+        <div class="machine">
+          <div id="reels" class="reels">
+            <div class="reel"><div class="strip"></div></div>
+            <div class="reel"><div class="strip"></div></div>
+            <div class="reel"><div class="strip"></div></div>
+          </div>
+        </div>
+        <div id="slot-win" class="slot-win">3 in a row on any of 5 lines wins diamonds</div>
+        <div id="bets" class="bets" aria-label="Bet"></div>
+        <button id="btn-spin" class="btn">SPIN</button>
+        <details class="how"><summary>Paytable</summary><div id="paytable" class="paytable"></div></details>
+      </section>
 
-      <h2 class="sec">Make money</h2>
-      <button id="btn-slot" class="slot-card">
-        <span class="slot-ico"><svg viewBox="0 0 100 100"><rect x="8" y="14" width="84" height="72" rx="14" fill="#c0261f"/><rect x="18" y="28" width="64" height="40" rx="6" fill="#fff"/><text x="50" y="60" text-anchor="middle" font-size="30" font-weight="900" fill="#c0261f">777</text></svg></span>
-        <span class="slot-txt"><b>Lucky Slot</b><span class="js-slot-sub"></span></span>
-        <span class="go">Spin ›</span>
-      </button>
+      <section id="zone-hub" class="zone hub">
+        <div class="scroll-hint up">▲ Slot</div>
+        <div class="hub-grid">
+          <div class="hub-card chest">
+            <span class="hub-ico">🧰</span>
+            <div class="hub-txt"><b>Coin chest</b><span id="chest-sub"></span>
+              <span class="meter"><i id="chest-fill"></i></span></div>
+            <button id="btn-chest" class="btn sm">Collect</button>
+          </div>
+          <div class="hub-card daily">
+            <span class="hub-ico">🎁</span>
+            <div class="hub-txt"><b>Daily bonus</b><span id="daily-sub"></span>
+              <span id="daily-dots" class="dots"></span></div>
+            <button id="btn-daily" class="btn sm">Claim</button>
+          </div>
+          <div class="hub-card shop">
+            <span class="hub-ico">🛒</span>
+            <div class="hub-txt"><b>Buy coins</b><span>Any amount, right away</span></div>
+            <button class="btn sm js-open-shop">Shop</button>
+          </div>
+        </div>
+        <div class="scroll-hint down">▼ Arena map</div>
+      </section>
 
-      <details class="how">
-        <summary>How to play</summary>
-        <ul class="rules">
-          <li><span class="chip red">♥</span> <b>Red grabs the money</b>, but only if you're the <b>only</b> one</li>
-          <li><span class="chip red">♥♥</span> 2+ reds fall off the arena, unless everyone picks red</li>
-          <li><span class="chip black">♠</span> <b>Black stays</b>. No pick counts as black</li>
-          <li><span class="chip gold">2</span> Last 2 standing split the prize</li>
-        </ul>
-      </details>
+      <section id="zone-map" class="zone">
+        <h2 class="zone-title">Arena map <small>Level up to unlock more</small></h2>
+        <div id="map" class="map"></div>
+        <details class="how"><summary>How to play</summary>
+          <ul class="rules">
+            <li><span class="chip red">♥</span> <b>Red grabs the prize</b>, but only if you're the <b>only</b> one</li>
+            <li><span class="chip red">♥♥</span> 2+ reds fall off the arena, unless everyone picks red</li>
+            <li><span class="chip black">♠</span> <b>Black stays</b>. No pick counts as black</li>
+            <li><span class="chip gold">2</span> Last 2 standing split the prize</li>
+          </ul>
+        </details>
+      </section>
     </div>
+
+    <aside id="pins" class="pins" aria-label="Pinned arenas"></aside>
+    <nav class="quicknav">
+      <button data-zone="zone-slot">🎰<span>Slot</span></button>
+      <button data-zone="zone-hub">🏠<span>Home</span></button>
+      <button data-zone="zone-map">🗺️<span>Map</span></button>
+    </nav>
   </section>
+
+  <!-- MODAL (arena confirm, pin picker, unlock, shop, rewards) -->
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="modal-box"></div></div>
 
   <!-- SETTINGS -->
   <section id="settings" class="screen hidden">
@@ -74,25 +121,6 @@
       <label>Seconds to decide <input id="s-time" type="number" min="3" max="60" /></label>
       <button id="btn-save" class="btn">Save</button>
       <button id="btn-reset" class="btn-ghost">Reset progress</button>
-    </div>
-  </section>
-
-  <!-- SLOT -->
-  <section id="slot" class="screen hidden">
-    <div class="panel slot-panel">
-      <div class="screen-head"><button class="icon-btn js-to-lobby" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15.5 4 7.5 12l8 8 1.8-1.8L11.1 12l6.2-6.2z"/></svg></button><h2>Lucky Slot</h2>
-        <div class="head-pills"><span class="pill js-coins"></span><span class="pill js-spins"></span></div></div>
-      <div class="machine">
-        <div id="reels" class="reels">
-          <div class="reel"><div class="strip"></div></div>
-          <div class="reel"><div class="strip"></div></div>
-          <div class="reel"><div class="strip"></div></div>
-        </div>
-      </div>
-      <div id="slot-win" class="slot-win">3 in a row on any of 5 lines wins</div>
-      <button id="btn-spin" class="btn">SPIN</button>
-      <div id="slot-refill" class="hint"></div>
-      <details class="how"><summary>Paytable</summary><div id="paytable" class="paytable"></div></details>
     </div>
   </section>
 
@@ -116,7 +144,7 @@
       <div class="avatar"><div id="me-avatar"></div><span id="me-wins" class="badge">0</span></div>
       <div class="me-info">
         <div id="me-name" class="me-name">Me</div>
-        <div class="bar"><span class="coin-ico"></span><span id="me-coins">0</span></div>
+        <div class="bar"><span class="gem-ico">💎</span><span id="me-coins">0</span></div>
       </div>
     </div>
 
@@ -134,13 +162,14 @@
       <p id="results-reward" class="reward"></p>
       <ul id="results-list" class="results"></ul>
       <button id="btn-again" class="btn">Play again</button>
-      <button id="btn-lobby" class="btn-ghost">Back to lobby</button>
+      <button id="btn-lobby" class="btn-ghost">Back to map</button>
     </div>
   </section>
 
   <script src="js/vendor/three.min.js"></script>
   <script src="js/config.js"></script>
   <script src="js/store.js"></script>
+  <script src="js/arenas.js"></script>
   <script src="js/rules.js"></script>
   <script src="js/players.js"></script>
   <script src="js/scene3d.js"></script>

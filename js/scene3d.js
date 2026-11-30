@@ -89,17 +89,7 @@ const Arena3D = (() => {
       [0.42, 0.5].forEach((r) => { g.beginPath(); g.arc(c, c, r * c, 0, 7); g.stroke(); });
       g.fillStyle = 'rgba(214,176,102,.35)'; g.beginPath(); g.arc(c, c, 0.2 * c, 0, 7); g.fill();
     });
-    tex.grass = canvasTex(512, (g, s) => {
-      g.fillStyle = '#5f8f3a'; g.fillRect(0, 0, s, s);
-      speckle(g, 14000, s, ['#4b7a2c', '#78a64a', '#3d6a25', '#8cb85a'], 0.7);
-      const R = rng(5);
-      g.lineWidth = 1.4;
-      for (let i = 0; i < 2600; i++) {
-        const x = R() * s, y = R() * s, h = 4 + R() * 7;
-        g.strokeStyle = R() < .5 ? 'rgba(48,85,30,.8)' : 'rgba(150,195,95,.7)';
-        g.beginPath(); g.moveTo(x, y); g.lineTo(x + R() * 3 - 1.5, y - h); g.stroke();
-      }
-    }, 1);
+    tex.grass = groundTex(THEMES.meadow);
     tex.cliff = canvasTex(512, (g, s) => {
       g.fillStyle = '#8a7a63'; g.fillRect(0, 0, s, s);
       speckle(g, 12000, s, ['#6d5f4b', '#a8977b', '#5a4e3e', '#b6a688'], 0.7);
@@ -124,6 +114,51 @@ const Arena3D = (() => {
       for (let i = -s; i < s * 2; i += 26) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + s, s); g.stroke(); }
       g.strokeStyle = '#e7e7e2'; g.lineWidth = 14; g.strokeRect(8, 8, s - 16, s - 16);
     });
+  }
+
+  // ---------- arena themes (each arena on the map uses one) ----------
+  const THEMES = {
+    meadow:  { base: '#5f8f3a', dots: ['#4b7a2c', '#78a64a', '#3d6a25', '#8cb85a'], blades: ['rgba(48,85,30,.8)', 'rgba(150,195,95,.7)'], sky: '#a9cbe3', leaf: '#3f6f2a', rock: '#77786f', cliff: '#ffffff' },
+    jungle:  { base: '#2f7a3a', dots: ['#24602d', '#3f9a4a', '#1d4f25', '#5cb85c'], blades: ['rgba(20,70,30,.8)', 'rgba(120,200,110,.7)'], sky: '#9fd8c8', leaf: '#1f6b2f', rock: '#5f6b5a', cliff: '#d8e8c8' },
+    desert:  { base: '#d6b06a', dots: ['#c99d55', '#e6c88a', '#b88a45', '#efd9a5'], sky: '#f1d3a0', leaf: '#6f8f3a', rock: '#b0835a', cliff: '#ffc79a' },
+    frost:   { base: '#e9f1fa', dots: ['#d6e3f1', '#ffffff', '#c5d6ea', '#f6fbff'], sky: '#cfe2f3', leaf: '#e3eef8', rock: '#9fb0c4', cliff: '#c8d8f0' },
+    volcano: { base: '#3a2c27', dots: ['#2a1d19', '#4a352d', '#5a2a14', '#ff6a1f'], sky: '#7a4a40', leaf: '#3a3330', rock: '#3d3433', cliff: '#8a7068' },
+    candy:   { base: '#f6e9ff', dots: ['#ffffff', '#fde2f3', '#e3dcff', '#ffd6ec'], sky: '#f6c9e6', leaf: '#ff9ad5', rock: '#cbbcf5', cliff: '#e8d4ff' },
+    night:   { base: '#24304a', dots: ['#1b2438', '#2f3d5c', '#3b4a6e', '#9fb4ff'], sky: '#2a3354', leaf: '#2a4a5a', rock: '#4a5470', cliff: '#7a86a8' }
+  };
+  function groundTex(th) {
+    return canvasTex(512, (g, s) => {
+      g.fillStyle = th.base; g.fillRect(0, 0, s, s);
+      speckle(g, 14000, s, th.dots, 0.7);
+      if (!th.blades) return;
+      const R = rng(5);
+      g.lineWidth = 1.4;
+      for (let i = 0; i < 2600; i++) {
+        const x = R() * s, y = R() * s, h = 4 + R() * 7;
+        g.strokeStyle = th.blades[R() < .5 ? 0 : 1];
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + R() * 3 - 1.5, y - h); g.stroke();
+      }
+    }, 1);
+  }
+  const W = {};            // world parts the theme recolours
+  const themeTex = {};
+  let themeName = 'meadow';
+  function setTheme(name) {
+    const th = THEMES[name] || THEMES.meadow;
+    themeName = name;
+    if (!themeTex[name]) {
+      const lip = groundTex(th);
+      const ground = lip.clone(); ground.needsUpdate = true; ground.repeat.set(60, 60);
+      themeTex[name] = { lip, ground };
+    }
+    W.ground.material.map = themeTex[name].ground; W.ground.material.needsUpdate = true;
+    W.lip.material.map = themeTex[name].lip; W.lip.material.needsUpdate = true;
+    W.cliff.material.color.set(th.cliff);
+    W.leaf.color.set(th.leaf);
+    W.rock.color.set(th.rock);
+    W.rimRock.color.set(th.rock).offsetHSL(0, 0, .06);
+    scene.background.set(th.sky);
+    scene.fog.color.set(th.sky);
   }
 
   // ---------- environment for shiny metal ----------
@@ -163,17 +198,17 @@ const Arena3D = (() => {
     return geo;
   }
 
-  function rock(size, seed, color = '#77786f') {
+  function rock(size, seed, mat) {
     const g = jitter(new T.DodecahedronGeometry(size, 1), size * .35, seed);
     g.scale(1, .6, 1);
-    return shadow(new T.Mesh(g, std({ color, flatShading: true, roughness: .95 })));
+    return shadow(new T.Mesh(g, mat || W.rock));
   }
 
   function tree(h) {
     const g = new T.Group();
     const trunk = shadow(new T.Mesh(new T.CylinderGeometry(.18 * h, .25 * h, h * .5, 7), std({ color: '#6b4a2e' })));
     trunk.position.y = h * .25; g.add(trunk);
-    const leaf = std({ color: '#3f6f2a', flatShading: true });
+    const leaf = W.leaf;
     [[1.1, .55], [.85, .95], [.55, 1.3]].forEach(([r, y]) => {
       const c = shadow(new T.Mesh(jitter(new T.ConeGeometry(r * h * .6, h * .7, 8), .08 * h, h * 100 | 0), leaf));
       c.position.y = y * h; g.add(c);
@@ -184,6 +219,9 @@ const Arena3D = (() => {
   function buildWorld() {
     scene.background = new T.Color('#a9cbe3');
     scene.fog = new T.Fog('#a9cbe3', 55, 140);
+    W.leaf = std({ color: '#3f6f2a', flatShading: true });
+    W.rock = std({ color: '#77786f', flatShading: true, roughness: .95 });
+    W.rimRock = std({ color: '#86877d', flatShading: true, roughness: .95 });
 
     // valley floor far below
     const ground = new T.Mesh(new T.PlaneGeometry(400, 400), std({ map: tex.grass }));
@@ -191,7 +229,7 @@ const Arena3D = (() => {
     const groundTex = tex.grass.clone(); groundTex.needsUpdate = true; groundTex.repeat.set(60, 60);
     ground.material.map = groundTex;
     ground.rotation.x = -Math.PI / 2; ground.position.y = -30; ground.receiveShadow = true;
-    scene.add(ground);
+    scene.add(ground); W.ground = ground;
     const R = rng(21);
     for (let i = 0; i < 70; i++) {
       const a = R() * Math.PI * 2, d = 16 + R() * 70;
@@ -209,12 +247,12 @@ const Arena3D = (() => {
     // the cliff the arena stands on
     const cliffGeo = jitter(new T.CylinderGeometry(11.2, 7.5, 30, 40, 10, true), .9, 3);
     const cliff = shadow(new T.Mesh(cliffGeo, std({ map: tex.cliff, flatShading: true, roughness: 1 })));
-    cliff.position.y = -15.4; scene.add(cliff);
+    cliff.position.y = -15.4; scene.add(cliff); W.cliff = cliff;
     const lip = shadow(new T.Mesh(new T.CylinderGeometry(11, 11.2, .8, 48), std({ map: tex.grass })));
-    lip.position.y = -.75; scene.add(lip);
+    lip.position.y = -.75; scene.add(lip); W.lip = lip;
     for (let i = 0; i < 18; i++) {
       const a = (i / 18) * Math.PI * 2 + R() * .2;
-      const r = rock(.35 + R() * .5, 50 + i, '#86877d');
+      const r = rock(.35 + R() * .5, 50 + i, W.rimRock);
       r.position.set(Math.cos(a) * (10.2 + R() * .6), -.3, Math.sin(a) * (10.2 + R() * .6));
       scene.add(r);
     }
@@ -713,6 +751,7 @@ const Arena3D = (() => {
       return true;
     },
     setMode(m) { mode = m; if (m === 'game') orbit = 0; },
+    setTheme(name) { if (this.ok) setTheme(name); },
     setPlayers,
     resetPile() { pileTarget = 1; },
     setThinking(p, on) { if (p.anim.mode === 'idle' || p.anim.mode === 'think') p.anim.mode = on ? 'think' : 'idle'; },

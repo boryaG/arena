@@ -1,30 +1,40 @@
 /*
- * Saved progress (this browser only): name, animal, coins, spins, settings, stats.
- * Everything goes through Store so it is saved in one place.
+ * Saved progress (this browser only). Everything goes through Store so it is saved in one place.
  */
 const Store = {
-  KEY: 'arena.save.v1',
-  MAX_SPINS: 20,
-  REFILL_MS: 5 * 60 * 1000,   // one free spin every 5 minutes, up to MAX_SPINS
+  KEY: 'arena.save.v2',
   s: null,
 
   defaults(now = Date.now()) {
     return {
       name: '', animal: 'fox',
-      coins: CONFIG.start.coins, spins: CONFIG.start.spins, lastRefill: now,
+      coins: CONFIG.start.coins, diamonds: CONFIG.start.diamonds,
+      level: 1, xp: 0,
+      chestSince: now,                       // coin chest fills from this moment
+      daily: { last: null, streak: 0 },      // last claimed day (YYYY-MM-DD) and streak 1-7
+      pins: ['a0', null, null],              // pinned arena ids
+      seenLevel: 1,                          // highest level whose new arena was announced
+      bet: CONFIG.bets[0], freeSpins: 0,
       settings: { time: CONFIG.decisionTime },
-      stats: { games: 0, wins: 0, falls: 0, coinsWon: 0, bestSpin: 0 }
+      stats: { games: 0, wins: 0, falls: 0, diamondsWon: 0, bestSpin: 0 }
     };
   },
 
   load(now = Date.now()) {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(this.KEY)); } catch {}
+    if (!saved) {   // keep name, animal and settings from the previous version's save
+      try {
+        const old = JSON.parse(localStorage.getItem('arena.save.v1'));
+        if (old) saved = { name: old.name, animal: old.animal, settings: old.settings };
+      } catch {}
+    }
     const d = this.defaults(now);
     this.s = Object.assign(d, saved || {});
-    this.s.settings = Object.assign(d.settings, (saved || {}).settings);
+    this.s.settings = Object.assign(this.defaults().settings, (saved || {}).settings);
     this.s.stats = Object.assign(this.defaults().stats, (saved || {}).stats);
-    this.refill(now);
+    this.s.daily = Object.assign(this.defaults().daily, (saved || {}).daily);
+    while (this.s.pins.length < CONFIG.pins) this.s.pins.push(null);
     return this.s;
   },
 
@@ -34,31 +44,71 @@ const Store = {
   isNew() { return !this.s.name; },
   setProfile(name, animal) { this.s.name = name; this.s.animal = animal; this.save(); },
 
-  // spins refill over time
-  refill(now = Date.now()) {
-    const s = this.s;
-    if (s.spins >= this.MAX_SPINS) { s.lastRefill = now; return; }
-    const n = Math.floor((now - s.lastRefill) / this.REFILL_MS);
-    if (n > 0) {
-      s.spins = Math.min(this.MAX_SPINS, s.spins + n);
-      s.lastRefill = s.spins >= this.MAX_SPINS ? now : s.lastRefill + n * this.REFILL_MS;
-      this.save();
-    }
-  },
-  nextSpinMs(now = Date.now()) {
-    if (this.s.spins >= this.MAX_SPINS) return 0;
-    return Math.max(0, this.REFILL_MS - (now - this.s.lastRefill));
-  },
-  useSpin() {
-    if (this.s.spins <= 0) return false;
-    if (this.s.spins >= this.MAX_SPINS) this.s.lastRefill = Date.now();   // refill clock starts now
-    this.s.spins--; this.save(); return true;
-  },
-  addSpins(n) { this.s.spins += n; this.save(); },
+  // ---------- currencies ----------
+  spendCoins(n) { if (this.s.coins < n) return false; this.s.coins -= n; this.save(); return true; },
+  addCoins(n) { this.s.coins += n; this.save(); },
+  spendGems(n) { if (this.s.diamonds < n) return false; this.s.diamonds -= n; this.save(); return true; },
+  addGems(n) { this.s.diamonds += n; this.save(); },
+  buyCoins(n) { this.addCoins(n); },   // TEST MODE: free. Connect a real payment provider before release.
 
-  spend(n) {
-    if (this.s.coins < n) return false;
-    this.s.coins -= n; this.save(); return true;
+  // ---------- coin chest: +amount every 2h (even offline), holds up to 5 refills ----------
+  chestCap() { return CONFIG.chest.amount * CONFIG.chest.maxRefills; },
+  chestAmount(now = Date.now()) {
+    const n = Math.floor((now - this.s.chestSince) / CONFIG.chest.everyMs);
+    return Math.min(this.chestCap(), Math.max(0, n) * CONFIG.chest.amount);
   },
-  earn(n) { this.s.coins = Math.round((this.s.coins + n) * 100) / 100; this.save(); }
+  chestNextMs(now = Date.now()) {
+    if (this.chestAmount(now) >= this.chestCap()) return 0;
+    return CONFIG.chest.everyMs - ((now - this.s.chestSince) % CONFIG.chest.everyMs);
+  },
+  collectChest(now = Date.now()) {
+    const got = this.chestAmount(now);
+    if (!got) return 0;
+    if (got >= this.chestCap()) this.s.chestSince = now;                          // full: restart the clock
+    else this.s.chestSince += (got / CONFIG.chest.amount) * CONFIG.chest.everyMs;  // keep partial progress
+    this.s.coins += got;
+    this.save();
+    return got;
+  },
+
+  // ---------- daily bonus (7-day streak) ----------
+  dayKey(t) { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; },
+  canClaimDaily(now = Date.now()) { return this.s.daily.last !== this.dayKey(now); },
+  nextStreak(now = Date.now()) {
+    const yesterday = this.dayKey(now - 86400000);
+    return this.s.daily.last === yesterday ? (this.s.daily.streak % 7) + 1 : 1;
+  },
+  claimDaily(now = Date.now()) {
+    if (!this.canClaimDaily(now)) return null;
+    const streak = this.nextStreak(now);
+    const reward = CONFIG.daily[streak - 1];
+    this.s.coins += reward.coins || 0;
+    this.s.diamonds += reward.diamonds || 0;
+    this.s.daily = { last: this.dayKey(now), streak };
+    this.save();
+    return { streak, ...reward };
+  },
+
+  // ---------- XP and levels (level N unlocks arena N) ----------
+  addXp(n) {
+    const gained = [];
+    this.s.xp += n;
+    while (this.s.xp >= CONFIG.xpNeeded(this.s.level)) {
+      this.s.xp -= CONFIG.xpNeeded(this.s.level);
+      this.s.level++;
+      gained.push(this.s.level);
+    }
+    this.save();
+    return gained;
+  },
+  isUnlocked(arena) { return arena.level <= this.s.level; },
+
+  // ---------- pinned arena shortcuts ----------
+  setPin(slot, id) {
+    this.s.pins = this.s.pins.map((p) => (p === id ? null : p));   // no duplicates
+    this.s.pins[slot] = id;
+    this.save();
+  },
+  removePin(slot) { this.s.pins[slot] = null; this.save(); },
+  emptyPin() { return this.s.pins.indexOf(null); }
 };
