@@ -122,6 +122,19 @@ fs.mkdirSync(out, { recursive: true });
     await S(() => { $('#btn-back').click(); $('#btn-back').click(); });
     await page.waitForSelector('#home:not(.hidden)');
 
+    // out of the match: "Leave arena" goes straight home and still counts the game
+    await page.click('.quicknav [data-zone="zone-map"]');
+    await page.waitForTimeout(500);
+    await page.click('#map .node[data-id="a0"]');
+    await page.click('#modal [data-play]');
+    await page.waitForSelector('#game:not(.hidden)');
+    check(await page.isHidden('#btn-leave'), 'no Leave button while you are still in');
+    const g0 = await S(() => Store.s.stats.games);
+    await S(() => { game.human.status = 'fallen'; game.human.outRound = 1; UI.setOut(true); });
+    await page.click('#btn-leave');
+    await page.waitForSelector('#home:not(.hidden)');
+    check(await S(() => Store.s.stats.games) === g0 + 1, 'leaving after losing counts the game');
+
     const ok = errors.length === 0;
     failed ||= !ok;
     console.log(`${ok ? 'PASS' : 'FAIL'} ${vp.n}${ok ? '' : ': ' + JSON.stringify(errors)}`);

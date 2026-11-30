@@ -29,6 +29,7 @@ class Game {
     UI.buildPlayers(this.players);
     UI.setMe(this.human, Store.s);
     UI.clearLog();
+    UI.setOut(false);
     this.nextRound();
   }
 
@@ -53,7 +54,7 @@ class Game {
     const humanIn = this.human.status === 'active';
     UI.setHand(humanIn);
     UI.setStatus(humanIn ? `♥ Red = grab ${gemsTxt(this.prize)} (only works alone!)   ♠ Black = stay`
-      : 'You fell! Spectating…');
+      : 'You fell! Keep watching or tap Leave arena');
 
     const ctx = { round: this.round, timeLimit: this.timeLimit, activeCount: active.length, allPlayers: this.players };
     active.forEach((p) => p.controller.requestDecision(ctx, (c) => this.submit(p, c)));
@@ -126,6 +127,7 @@ class Game {
   end() {
     this.phase = 'over';
     clearInterval(this.timerId);
+    UI.setOut(false);
     const st = Store.s.stats, h = this.human;
     st.games++;
     if (h.status === 'won') { Store.addGems(h.winnings); st.wins++; st.diamondsWon += h.winnings; }

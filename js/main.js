@@ -265,8 +265,24 @@ const App = {
     game.start();
   },
 
+  // you're out: leave right away, keeping the XP for the rounds you survived
+  leaveAfterLoss() {
+    if (!game || game.human.status !== 'fallen' || game.phase === 'over') return;
+    const h = game.human, st = Store.s.stats;
+    st.games++; st.falls++;
+    const rounds = Math.max(0, (h.outRound || 1) - 1) + (h.duelWins || 0) * 2;
+    const xp = CONFIG.xpForMatch({ rounds, won: false, arenaIndex: game.arena.index });
+    Store.addXp(xp);
+    Store.save();
+    game.stop();
+    UI.setOut(false);
+    this.goHome('zone-map');
+    this.toast(`+${xp} XP`);
+  },
+
   leaveMatch() {
     const btn = $('#btn-back');
+    if (game && game.human.status === 'fallen' && game.phase !== 'over') return this.leaveAfterLoss();
     if (game && game.phase !== 'over' && !btn.dataset.armed) {
       btn.dataset.armed = '1';
       UI.setStatus('Tap back again to leave. You lose the entry fee.');
@@ -275,6 +291,7 @@ const App = {
     }
     delete btn.dataset.armed;
     game?.stop();
+    UI.setOut(false);
     this.goHome('zone-map');
   }
 };
@@ -323,6 +340,7 @@ $('#pins').addEventListener('click', (e) => {
 document.querySelectorAll('.quicknav [data-zone]').forEach((b) => b.addEventListener('click', () => App.scrollTo(b.dataset.zone)));
 document.querySelectorAll('.js-to-lobby').forEach((b) => b.addEventListener('click', () => App.goHome()));
 $('#btn-back').addEventListener('click', () => App.leaveMatch());
+$('#btn-leave').addEventListener('click', () => App.leaveAfterLoss());
 $('#btn-again').addEventListener('click', () => App.play(App.arena.id));
 $('#btn-lobby').addEventListener('click', () => { game?.stop(); App.goHome('zone-map'); });
 document.querySelectorAll('#hand .card').forEach((c) =>

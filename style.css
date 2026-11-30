@@ -425,3 +425,8 @@ body.duel .log { bottom: 120px; }
 
 .pin.empty.none { opacity: .35; cursor: default; }
 .pin.empty.none:hover { border-color: #8a7550; color: #e8d6a8; }
+
+/* leave after losing */
+.leave-btn { position: absolute; z-index: 460; left: 50%; bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 150px); translate: -50% 0;
+  width: auto; padding: 12px 26px; font-size: 1.3rem; animation: pop .25s ease-out; }
+body.duel .leave-btn { bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 24px); }

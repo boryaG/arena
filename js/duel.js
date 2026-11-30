@@ -52,6 +52,7 @@ class DuelGame {
     this.round++;
     this.turn = 0;
     this.players.forEach((p) => { p.status = 'active'; p.outRound = null; });
+    UI.setOut(false);
     UI.buildPlayers(this.players);
     this.players.forEach((p) => Duel.setStars(p));
     UI.log(`<b>Round ${this.round}</b> starts. ${Duel.scoreLine(this.players)}`);
@@ -69,7 +70,7 @@ class DuelGame {
     alive.forEach((p) => { p.el.classList.remove('ready'); Arena3D.setThinking(p, true); });
     Arena3D.clearTargets();
     const humanIn = this.human.status === 'active';
-    UI.setStatus(humanIn ? '🎯 Tap an animal to knock it out' : 'You were knocked out. Back next round!');
+    UI.setStatus(humanIn ? '🎯 Tap an animal to knock it out' : 'You were knocked out. Back next round, or tap Leave arena');
     Duel.renderTargets(this);
 
     // bots pick a random standing player
@@ -175,6 +176,7 @@ class DuelGame {
     if (!this.alive) return;
     this.phase = 'over';
     clearInterval(this.timerId);
+    UI.setOut(false);
     Duel.setMode(false);
 
     const st = Store.s.stats, h = this.human;

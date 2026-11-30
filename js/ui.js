@@ -44,6 +44,9 @@ const UI = {
     }
   },
 
+  // "Leave arena" button for when you're out of the match
+  setOut(on) { $('#btn-leave').classList.toggle('hidden', !on); },
+
   setRound(r) { $('#hud-round').textContent = `Round ${r}`; },
   setStatus(t) { $('#hud-status').textContent = t; },
   setAlive(active, total) { $('#hud-alive').textContent = `👥 ${active}/${total}`; },
@@ -108,6 +111,7 @@ const UI = {
     const stayLines = reason === 'allRed' ? LINES.allRed : LINES.stay;
     if (lose.length || reason === 'allRed') stay.forEach((p) => Math.random() < 0.6 && this.say(p, pick(stayLines), 1800));
 
+    if (lose.some((p) => p.isHuman)) setTimeout(() => this.setOut(true), 1600);
     lose.forEach((p, i) => setTimeout(() => {
       this.say(p, pick(LINES.fall), 0);
       p.el.classList.add('falling');
