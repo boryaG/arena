@@ -186,3 +186,24 @@ input { width: 140px; padding: 8px 10px; border-radius: 10px; border: 1px solid 
   .arena { aspect-ratio: 1 / .95; } .timer { width: 20%; top: 44%; }
   .mini-card { width: 18px; height: 25px; } .hand { margin-top: 10px; }
 }
+
+/* ---------- WINNER ---------- */
+#hud-prize { color: #8ce99a; font-size: .85em; }
+.player.winner .mover { animation: win-jump .6s ease-in-out infinite; }
+.player.winner .dude { animation: none; filter: drop-shadow(0 0 10px #ffd43b); }
+.player.winner .arm.l { transform: rotate(150deg); animation: cheer-l .3s infinite alternate; }
+.player.winner .arm.r { transform: rotate(-150deg); animation: cheer-r .3s infinite alternate; }
+.player.winner .mouth { width: 14px; height: 8px; border-radius: 0 0 10px 10px; }
+.player.winner .bubble { background: #ffd43b; color: #3a2200; font-size: .85rem; }
+@keyframes win-jump { 50% { transform: translateY(-22px) scale(1.15); } }
+@keyframes cheer-l { to { transform: rotate(170deg); } }
+@keyframes cheer-r { to { transform: rotate(-170deg); } }
+.coin { position: absolute; top: -40%; font-size: 22px; z-index: 300; pointer-events: none;
+  animation: coin-fall 2.2s ease-in forwards; }
+@keyframes coin-fall { to { transform: translateY(120vh) rotate(var(--r)); } }
+.results li.won { background: rgba(255, 212, 59, .18); }
+.tag b { color: var(--text); }
+.tag { line-height: 1.5; }
+@media (prefers-reduced-motion: reduce) { .coin { display: none; } }
+.card .lbl { white-space: nowrap; }
+@media (max-width: 560px) { .card .lbl { letter-spacing: 1px; font-size: .8rem; } }

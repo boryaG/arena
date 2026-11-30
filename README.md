@@ -5,23 +5,23 @@ A small card-based party game in plain HTML/CSS/JS, with no build step.
 **Play:** https://claude.ai/artifact/5NnKBzxSc7Kw3CenwMiBr5 (private claude.ai page, updated by Claude after each change), or https://boryag.github.io/arena/ once GitHub Pages is turned on in Settings → Pages. On your phone, use "Add to Home Screen" (Safari: Share menu; Chrome: ⋮ menu) to install it like an app.
 Locally: open `index.html` in a browser. Test: `node tests/smoke.js`.
 
-- Each player holds 2 cards: **♥ Red = stay**, **♠ Black = leave**.
-- Each round, players have `CONFIG.decisionTime` seconds (default 15, also settable in the lobby). Players who don't pick count as `null`.
-- Cards are revealed, then `Rules.resolveRound` decides who **stays**, **leaves** or **loses**. Losers fall off the arena with a cartoon fall.
+## Rules
+10 players (you and 9 bots). Each round everyone has `CONFIG.decisionTime` seconds (15 by default) to pick a card:
+- **♥ Red = grab the money.** If you're the *only* red, you win the whole prize (default **$100**) and the game ends.
+- If **2 or more** pick red, they all **fall off the arena**, unless *everyone* picked red, in which case nobody falls.
+- **♠ Black = stay.** Not picking counts as black.
+- When only **2 players** are left, it's a tie and they **split the prize**.
 
-## Where to put your logic
-`js/rules.js` → `Rules.resolveRound(players, ctx)` returns `{ stay, leave, lose }`.
-The current code is a placeholder: black leaves, no pick falls, and red falls with a 30% chance.
-`Rules.isGameOver` controls when the game ends.
+The rules are in `js/rules.js` and tested by `node tests/rules.test.js`.
 
 ## Files
 | file | what |
 |---|---|
 | `js/config.js` | timer, bot count, delays |
-| `js/rules.js` | **game logic (yours)** |
-| `js/players.js` | `Player`, `BotController`, `HumanController` |
+| `js/rules.js` | **game rules** |
+| `js/players.js` | `Player`, `BotController` (each bot goes for red about once per N players), `HumanController` |
 | `js/game.js` | round loop: timer → choose → reveal → resolve → animate |
-| `js/ui.js` | DOM, layout, fall/leave animations |
+| `js/ui.js` | DOM, layout, fall and winner animations |
 
 ## Multiplayer later
 Every player has a controller with `requestDecision(ctx, submit)` and `cancel()`.

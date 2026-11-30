@@ -1,32 +1,51 @@
 /*
- * GAME LOGIC — replace this with the real rules.
+ * GAME RULES
+ *   ♥ Red   = grab the money
+ *   ♠ Black = stay (no pick counts as black)
  *
- * resolveRound(players, ctx)
- *   players: active players this round. Each has:
- *            .id, .name, .isHuman, .choice ('red' | 'black' | null = no pick)
- *   ctx:     { round, timeLimit, allPlayers }
- *   return:  { stay: [], leave: [], lose: [] }
- *            Every player must be in exactly one bucket.
- *            stay  -> remains in the arena for the next round
- *            leave -> walks out safely (out of the game, not a loser)
- *            lose  -> falls off the arena (funny animation)
+ *   exactly 1 red             -> that player wins the whole prize, game over
+ *   2+ red, not everyone      -> all reds fall off the arena
+ *   everyone left picked red  -> nobody falls, everyone stays
+ *   no red                    -> everyone stays
+ *   only 2 players left       -> tie, they split the prize (1 left -> wins it all)
  *
- * isGameOver(activePlayers, round) -> true to end the game.
+ * resolveRound(players, ctx) gets the active players (.choice = 'red' | 'black' | null)
+ * and returns { stay, lose, winners, reason }. Each player is in exactly one list.
+ * A non-empty `winners` ends the game; the prize is split equally between them.
  */
 const Rules = {
   resolveRound(players, ctx) {
-    // ===== PLACEHOLDER LOGIC — TODO: replace =====
-    const out = { stay: [], leave: [], lose: [] };
-    for (const p of players) {
-      if (p.choice === null) out.lose.push(p);              // didn't decide -> falls
-      else if (p.choice === 'black') out.leave.push(p);     // black -> leaves
-      else if (Math.random() < CONFIG.placeholderFallChance) out.lose.push(p); // red is risky
-      else out.stay.push(p);
+    const reds = players.filter((p) => p.choice === 'red');
+    const others = players.filter((p) => p.choice !== 'red');
+    let out;
+
+    if (reds.length === 1) {
+      out = { stay: others, lose: [], winners: reds, reason: 'solo' };
+    } else if (reds.length >= 2 && reds.length === players.length) {
+      out = { stay: players, lose: [], winners: [], reason: 'allRed' };
+    } else if (reds.length >= 2) {
+      out = { stay: others, lose: reds, winners: [], reason: 'crowd' };
+    } else {
+      out = { stay: players, lose: [], winners: [], reason: 'noRed' };
+    }
+
+    // Last 2 standing tie and split; a lone survivor takes everything.
+    if (!out.winners.length && out.stay.length <= 2 && out.stay.length > 0) {
+      out.winners = out.stay;
+      out.stay = [];
+      out.reason = out.winners.length === 2 ? 'tie' : 'lastStanding';
+    }
+    // Safety limit so a game can't run forever.
+    if (!out.winners.length && ctx.round >= CONFIG.maxRounds) {
+      out.winners = out.stay;
+      out.stay = [];
+      out.reason = 'timeLimit';
     }
     return out;
   },
 
-  isGameOver(active, round) {
-    return active.length === 0 || round >= CONFIG.maxRounds;
+  share(prize, winners) {
+    return winners.length ? Math.round((prize / winners.length) * 100) / 100 : 0;
   }
 };
+

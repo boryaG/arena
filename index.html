@@ -18,19 +18,22 @@
   <section id="lobby" class="screen">
     <div class="panel">
       <h1><span class="r">Red</span> or <span class="b">Black</span></h1>
-      <p class="tag">Red = stay in the arena. Black = leave. Choose wrong… and fall.</p>
+      <p class="tag">10 players. Each round, pick a card.<br>
+        ♥ <b>Red</b> grabs the money, but only if you're the <b>only</b> one.<br>
+        2+ reds fall off the arena (unless everyone picks red).<br>
+        ♠ <b>Black</b> stays. Last 2 standing split the prize.</p>
       <label>Your name <input id="in-name" maxlength="14" value="You" /></label>
-      <label>Bots <input id="in-bots" type="number" min="1" max="11" value="5" /></label>
+      <label>Arena prize ($) <input id="in-prize" type="number" min="1" max="1000000" value="100" /></label>
       <label>Seconds to decide <input id="in-time" type="number" min="3" max="120" value="15" /></label>
       <button id="btn-start" class="btn">Enter the arena</button>
-      <p class="hint">Multiplayer: bots for now — real players plug in later.</p>
+      <p class="hint">You vs 9 bots for now. Real players plug in later.</p>
     </div>
   </section>
 
   <!-- GAME -->
   <section id="game" class="screen hidden">
     <header class="hud">
-      <div id="hud-round">Round 1</div>
+      <div class="hud-left"><div id="hud-round">Round 1</div><div id="hud-prize"></div></div>
       <div id="hud-status">Pick a card!</div>
       <div id="hud-alive"></div>
     </header>
@@ -47,8 +50,8 @@
     </div>
 
     <div id="hand" class="hand">
-      <button class="card red" data-choice="red"><span class="suit">♥</span><span class="lbl">STAY</span></button>
-      <button class="card black" data-choice="black"><span class="suit">♠</span><span class="lbl">LEAVE</span></button>
+      <button class="card red" data-choice="red"><span class="suit">♥</span><span class="lbl">GRAB $</span></button>
+      <button class="card black" data-choice="black"><span class="suit">♠</span><span class="lbl">STAY</span></button>
     </div>
     <div id="log" class="log"></div>
   </section>
@@ -56,7 +59,7 @@
   <!-- RESULTS -->
   <section id="results" class="screen hidden">
     <div class="panel">
-      <h1>Game over</h1>
+      <h1 id="results-title">Game over</h1>
       <ul id="results-list" class="results"></ul>
       <button id="btn-again" class="btn">Play again</button>
     </div>

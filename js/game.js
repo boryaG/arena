@@ -1,16 +1,19 @@
+const money = (n) => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
+
 class Game {
-  constructor({ name, bots, time }) {
+  constructor({ name, time, prize }) {
     this.timeLimit = time;
+    this.prize = prize;
     this.round = 0;
     this.phase = 'idle';      // idle | choosing | reveal | resolve | over
     this.alive = true;        // false once the game is abandoned
     const human = new Player({ id: 0, name, color: '#ffffff', isHuman: true, controller: new HumanController() });
     this.human = human;
     this.players = [human];
-    for (let i = 0; i < bots; i++) {
+    for (let i = 1; i < CONFIG.playerCount; i++) {
       this.players.push(new Player({
-        id: i + 1, name: BOT_NAMES[i % BOT_NAMES.length], color: COLORS[i % COLORS.length],
-        isHuman: false, controller: new BotController(0.35 + Math.random() * 0.5)
+        id: i, name: BOT_NAMES[(i - 1) % BOT_NAMES.length], color: COLORS[(i - 1) % COLORS.length],
+        isHuman: false, controller: new BotController()
       }));
     }
   }
@@ -19,6 +22,7 @@ class Game {
 
   start() {
     UI.showScreen('game');
+    UI.setPrize(this.prize);
     UI.buildPlayers(this.players);
     UI.layout(this.players);
     UI.clearLog();
@@ -35,8 +39,6 @@ class Game {
   nextRound() {
     if (!this.alive) return;
     const active = this.active();
-    if (Rules.isGameOver(active, this.round)) return this.end();
-
     this.round++;
     this.phase = 'choosing';
     active.forEach((p) => (p.choice = null));
@@ -47,10 +49,10 @@ class Game {
 
     const humanIn = this.human.status === 'active';
     UI.setHand(humanIn);
-    UI.setStatus(humanIn ? 'Pick a card!  ♥ Red = stay   ♠ Black = leave'
-      : this.human.status === 'left' ? 'You left safely — spectating' : 'You fell! Spectating…');
+    UI.setStatus(humanIn ? `♥ Red = grab ${money(this.prize)} (only works alone!)   ♠ Black = stay`
+      : 'You fell! Spectating…');
 
-    const ctx = { round: this.round, timeLimit: this.timeLimit, allPlayers: this.players };
+    const ctx = { round: this.round, timeLimit: this.timeLimit, activeCount: active.length, allPlayers: this.players };
     active.forEach((p) => p.controller.requestDecision(ctx, (c) => this.submit(p, c)));
 
     const endAt = performance.now() + this.timeLimit * 1000;
@@ -68,7 +70,7 @@ class Game {
     UI.markReady(p);
     if (p.isHuman) {
       UI.setHand(false, choice);
-      UI.setStatus(`Locked in ${choice === 'red' ? '♥ RED (stay)' : '♠ BLACK (leave)'} — waiting for others…`);
+      UI.setStatus(`Locked in ${choice === 'red' ? '♥ RED (grab the money)' : '♠ BLACK (stay)'}. Waiting for others…`);
     }
     if (this.active().every((x) => x.choice)) {
       clearTimeout(this.earlyId);
@@ -90,20 +92,30 @@ class Game {
     if (!this.alive) return;
 
     this.phase = 'resolve';
-    const res = Rules.resolveRound(active, { round: this.round, timeLimit: this.timeLimit, allPlayers: this.players });
-    res.leave.forEach((p) => { p.status = 'left'; p.outRound = this.round; });
+    const res = Rules.resolveRound(active, { round: this.round, prize: this.prize, allPlayers: this.players });
+    const share = Rules.share(this.prize, res.winners);
     res.lose.forEach((p) => { p.status = 'fallen'; p.outRound = this.round; });
+    res.winners.forEach((p) => { p.status = 'won'; p.outRound = this.round; p.winnings = share; });
 
     const names = (arr) => arr.map((p) => escapeHtml(p.name)).join(', ');
-    UI.log(`<b>R${this.round}</b> ` +
-      (res.lose.length ? `💀 ${names(res.lose)} ` : '') +
-      (res.leave.length ? `🚪 ${names(res.leave)} ` : '') +
-      (res.stay.length ? `✋ ${res.stay.length} stayed` : ''));
-    UI.setStatus(res.lose.length ? 'Uh oh…' : 'Everyone keeps their footing!');
+    const msg = {
+      solo: `💰 ${names(res.winners)} grabbed it alone and wins ${money(share)}!`,
+      crowd: `${res.lose.length} players grabbed for the money. They all fall!`,
+      allRed: 'Everyone grabbed at once. Nobody falls!',
+      noRed: 'Nobody went for the money…',
+      tie: `Only 2 left! ${names(res.winners)} split the prize: ${money(share)} each`,
+      lastStanding: `${names(res.winners)} is the last one standing and wins ${money(share)}!`,
+      timeLimit: `Round limit reached. ${res.winners.length} players split it: ${money(share)} each`
+    }[res.reason];
+    UI.setStatus(msg);
+    UI.log(`<b>R${this.round}</b> ` + msg);
 
-    await UI.playOutcome(res);
+    await UI.playOutcome(res, share);
     if (!this.alive) return;
+
+    if (res.winners.length) return this.end();
     UI.layout(this.active());
+    UI.setAlive(this.active().length, this.players.length);
     await sleep(CONFIG.betweenRounds);
     this.nextRound();
   }
@@ -111,6 +123,6 @@ class Game {
   end() {
     this.phase = 'over';
     clearInterval(this.timerId);
-    setTimeout(() => this.alive && UI.showResults(this.players), 700);
+    setTimeout(() => this.alive && UI.showResults(this.players, this.prize), 1200);
   }
 }

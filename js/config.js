@@ -1,10 +1,9 @@
-// Tunables. Decision time can also be set in the lobby.
+// Tunables. Decision time and prize can also be set in the lobby.
 const CONFIG = {
+  playerCount: 10,           // always 10: you + 9 bots
+  prize: 100,                // arena prize in $ (default)
   decisionTime: 15,          // seconds each player has to pick red/black
-  botCount: 5,
-  maxRounds: 10,             // survivors after this many rounds win
+  maxRounds: 30,             // safety limit: remaining players split the prize
   revealDelay: 1400,         // ms cards stay revealed before outcome
-  betweenRounds: 900,        // ms pause before next round
-  botRedChance: 0.6,         // default bot tendency to stay
-  placeholderFallChance: 0.3 // used only by the placeholder rules
+  betweenRounds: 900         // ms pause before next round
 };

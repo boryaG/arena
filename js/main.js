@@ -5,14 +5,14 @@ function startGame() {
   game?.stop();
   game = new Game({
     name: ($('#in-name').value || 'You').trim(),
-    bots: clamp($('#in-bots').value, 1, 11, CONFIG.botCount),
-    time: clamp($('#in-time').value, 3, 120, CONFIG.decisionTime)
+    time: clamp($('#in-time').value, 3, 120, CONFIG.decisionTime),
+    prize: clamp($('#in-prize').value, 1, 1000000, CONFIG.prize)
   });
   game.start();
 }
 
 $('#in-time').value = CONFIG.decisionTime;
-$('#in-bots').value = CONFIG.botCount;
+$('#in-prize').value = CONFIG.prize;
 $('#btn-start').addEventListener('click', startGame);
 $('#btn-again').addEventListener('click', () => { game?.stop(); UI.showScreen('lobby'); });
 document.querySelectorAll('#hand .card').forEach((c) =>

@@ -17,7 +17,7 @@ fs.mkdirSync(out, { recursive: true });
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     await page.goto(url);
     await page.fill('#in-time', '3');
-    await page.fill('#in-bots', '7');
+    await page.evaluate(() => { CONFIG.maxRounds = 8; }); // keep test games short
     await page.click('#btn-start');
     await page.waitForTimeout(1200);
     await page.screenshot({ path: `${out}/${vp.n}-choosing.png` });
@@ -27,7 +27,7 @@ fs.mkdirSync(out, { recursive: true });
     await page.waitForSelector('#results:not(.hidden)', { timeout: 180000 });
     await page.screenshot({ path: `${out}/${vp.n}-results.png` });
     const rows = await page.$$eval('#results-list li', (l) => l.length);
-    const ok = rows === 8 && errors.length === 0;
+    const ok = rows === 10 && errors.length === 0;
     failed ||= !ok;
     console.log(`${ok ? 'PASS' : 'FAIL'} ${vp.n}: ${rows} players in results, errors: ${JSON.stringify(errors)}`);
   }

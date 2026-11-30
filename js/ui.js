@@ -4,8 +4,10 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 const LINES = {
   fall:  ['AAAAH!', 'Nooooo!', 'Mommy!', 'Not like this!', 'I regret nothing!', 'Wheee… wait', 'Tell my cat…', 'Yeeeet!', 'Oops.'],
-  leave: ['Bye!', "I'm out!", 'Smart move 😎', 'Later!', 'Cash out!', 'Nope nope'],
+  win:   ['Mine! 💰', 'Ka-ching!', 'Easy money!', 'Bye, suckers!', 'Rich!!'],
+  tie:   ['Half is fine!', 'Partners? 🤝', 'Fair split!'],
   stay:  ['Phew!', 'Still here!', 'Easy.', '😅', 'Lucky!'],
+  allRed: ['Greedy much?', 'Everyone?!', 'Haha!', '😳'],
   think: ['🤔', '…', 'hmm', '💭']
 };
 const RING = 2 * Math.PI * 45;
@@ -57,6 +59,7 @@ const UI = {
   setRound(r) { $('#hud-round').textContent = `Round ${r}`; },
   setStatus(t) { $('#hud-status').textContent = t; },
   setAlive(active, total) { $('#hud-alive').textContent = `In arena: ${active}/${total}`; },
+  setPrize(n) { $('#hud-prize').textContent = `Prize ${money(n)}`; },
 
   setTimer(left, total) {
     $('#timer-num').textContent = Math.ceil(left);
@@ -105,14 +108,9 @@ const UI = {
     }
   },
 
-  async playOutcome({ stay, leave, lose }) {
-    stay.forEach((p) => this.say(p, pick(LINES.stay), 1800));
-
-    leave.forEach((p, i) => setTimeout(() => {
-      this.setDir(p, 1);
-      this.say(p, pick(LINES.leave), 0);
-      p.el.classList.add('leaving');
-    }, i * 180));
+  async playOutcome({ stay, lose, winners, reason }, share) {
+    const stayLines = reason === 'allRed' ? LINES.allRed : LINES.stay;
+    if (lose.length || reason === 'allRed') stay.forEach((p) => Math.random() < 0.6 && this.say(p, pick(stayLines), 1800));
 
     lose.forEach((p, i) => setTimeout(() => {
       this.setDir(p, 1);
@@ -123,9 +121,30 @@ const UI = {
       setTimeout(() => this.shake(), 900);
     }, 300 + i * 260));
 
-    const n = Math.max(leave.length * 180, 300 + lose.length * 260);
-    await sleep(n + 2600);
-    [...leave, ...lose].forEach((p) => p.el.remove());
+    winners.forEach((p) => {
+      p.el.classList.add('winner');
+      p.el.style.zIndex = 200;
+      this.say(p, `${pick(winners.length === 2 ? LINES.tie : LINES.win)} +${money(share)}`, 0);
+    });
+    if (winners.length) this.coins();
+
+    const wait = lose.length ? 300 + lose.length * 260 + 2400 : winners.length ? 2400 : 1200;
+    await sleep(wait);
+    lose.forEach((p) => p.el.remove());
+  },
+
+  coins() {
+    const a = $('#arena');
+    for (let i = 0; i < 26; i++) {
+      const c = document.createElement('span');
+      c.className = 'coin';
+      c.textContent = Math.random() < 0.5 ? '💰' : '🪙';
+      c.style.left = Math.random() * 100 + '%';
+      c.style.animationDelay = Math.random() * 1.2 + 's';
+      c.style.setProperty('--r', (Math.random() * 720 - 360) + 'deg');
+      a.appendChild(c);
+      setTimeout(() => c.remove(), 4000);
+    }
   },
 
   setDir(p, k) {
@@ -150,15 +169,21 @@ const UI = {
     while (l.children.length > 4) l.lastChild.remove();
   },
 
-  showResults(players) {
-    const order = { active: 0, left: 1, fallen: 2 };
+  showResults(players, prize) {
+    const winners = players.filter((p) => p.status === 'won');
+    const me = players.find((p) => p.isHuman);
+    $('#results-title').textContent = me.status === 'won'
+      ? (winners.length > 1 ? `You split the prize: ${money(me.winnings)}!` : `You won ${money(me.winnings)}!`)
+      : winners.length > 1 ? `${winners.map((p) => p.name).join(' & ')} split ${money(prize)}`
+      : `${winners[0]?.name ?? 'Nobody'} won ${money(prize)}`;
+    const order = { won: 0, active: 1, fallen: 2 };
     const sorted = [...players].sort((a, b) =>
       order[a.status] - order[b.status] || (b.outRound ?? 99) - (a.outRound ?? 99));
     $('#results-list').innerHTML = sorted.map((p) => {
-      const what = p.status === 'active' ? '🏆 Survived the arena'
-        : p.status === 'left' ? `🚪 Left in round ${p.outRound}`
+      const what = p.status === 'won' ? `🏆 Won ${money(p.winnings)}`
+        : p.status === 'active' ? '😐 Stayed, won nothing'
         : `💀 Fell in round ${p.outRound}`;
-      return `<li class="${p.isHuman ? 'me' : ''}"><span class="dot" style="background:${p.color}"></span>
+      return `<li class="${p.isHuman ? 'me' : ''} ${p.status}"><span class="dot" style="background:${p.color}"></span>
         <b>${escapeHtml(p.name)}</b><span>${what}</span></li>`;
     }).join('');
     this.showScreen('results');
