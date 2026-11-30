@@ -12,7 +12,7 @@ Locally: open `index.html` in a browser. Test: `node tests/smoke.js`.
   - **Coin chest:** +🪙500 every 2 hours, even offline, holding up to 🪙2,500.
   - **Daily bonus:** a 7-day streak.
   - **Buy coins:** any amount. This is test mode, so purchases are free for now.
-  - **Arena map** at the bottom: endless. Each new level unlocks the next arena.
+  - **Arena map** at the bottom: Dilemma (open) and Duel (unlock for 💎100,000).
 - **3 pinned arenas** sit on the side for one-tap play. New arenas can be pinned when they unlock, pins can be removed (✎ Edit), and "+" opens a searchable list.
 - Arenas cost diamonds to enter and the winner takes 8× the entry. Every match gives XP.
 
