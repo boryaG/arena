@@ -7,6 +7,7 @@
  */
 const Arena3D = (() => {
   const T = THREE;
+  T.ColorManagement.legacyMode = false;   // treat hex colours as sRGB, so they come out as vivid as picked
   const SEAT_R = 6.3, ARENA_R = 9.4, PED_TOP = 0.5;
   let renderer, scene, camera, clock, labelsBox;
   let mode = 'lobby', orbit = 0, shakeT = 0;
@@ -62,14 +63,14 @@ const Arena3D = (() => {
     tex.fur = canvasTex(512, (g, s) => {
       g.fillStyle = '#000'; g.fillRect(0, 0, s, s);
       const R = rng(77);
-      for (let i = 0; i < 26000; i++) {
-        const v = Math.floor(90 + R() * 165);
+      for (let i = 0; i < 9000; i++) {
+        const v = Math.floor(70 + R() * 185);
         g.fillStyle = `rgb(${v},${v},${v})`;
-        g.beginPath(); g.arc(R() * s, R() * s, .8 + R() * 1.3, 0, 7); g.fill();
+        g.beginPath(); g.arc(R() * s, R() * s, 1.6 + R() * 2.6, 0, 7); g.fill();
       }
     }, 1);
     tex.fur.encoding = T.LinearEncoding;
-    tex.fur.repeat.set(5, 5);
+    tex.fur.repeat.set(3, 3);
     tex.stoneSide = canvasTex(512, (g, s) => {
       g.fillStyle = '#c9bea5'; g.fillRect(0, 0, s, s);
       speckle(g, 9000, s, ['#a89b80', '#ddd3bd', '#8e826a'], 0.6);
@@ -130,7 +131,7 @@ const Arena3D = (() => {
     const env = new T.Scene();
     const geo = new T.SphereGeometry(50, 32, 16);
     const cols = [];
-    const top = new T.Color('#eaf5ff').multiplyScalar(.32), mid = new T.Color('#bcd9f0').multiplyScalar(.3), low = new T.Color('#4f7a33').multiplyScalar(.3);
+    const top = new T.Color('#eaf5ff').multiplyScalar(.9), mid = new T.Color('#bcd9f0').multiplyScalar(.75), low = new T.Color('#4f7a33').multiplyScalar(.6);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const y = pos.getY(i) / 50;
@@ -139,7 +140,7 @@ const Arena3D = (() => {
     }
     geo.setAttribute('color', new T.Float32BufferAttribute(cols, 3));
     env.add(new T.Mesh(geo, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide })));
-    const sun = new T.Mesh(new T.SphereGeometry(6, 16, 8), new T.MeshBasicMaterial({ color: new T.Color(2.2, 2.05, 1.7) }));
+    const sun = new T.Mesh(new T.SphereGeometry(6, 16, 8), new T.MeshBasicMaterial({ color: new T.Color(9, 8.4, 7) }));
     sun.position.set(25, 30, 15); env.add(sun);
     const pm = new T.PMREMGenerator(renderer);
     scene.environment = pm.fromScene(env, 0.03).texture;
@@ -149,17 +150,20 @@ const Arena3D = (() => {
   const std = (o) => new T.MeshStandardMaterial(Object.assign({ roughness: 0.85, metalness: 0 }, o));
   const shadow = (m, cast = true, recv = true) => { m.castShadow = cast; m.receiveShadow = recv; return m; };
 
-  function jitter(geo, amt, seed, keepTop) {
-    const R = rng(seed), p = geo.attributes.position;
+  // Roughen a shape. Vertices that share a corner move together, so no cracks open up.
+  function jitter(geo, amt, seed) {
+    const R = rng(seed), p = geo.attributes.position, moved = new Map();
     for (let i = 0; i < p.count; i++) {
-      if (keepTop && p.getY(i) > keepTop) continue;
-      p.setXYZ(i, p.getX(i) + (R() - .5) * amt, p.getY(i) + (R() - .5) * amt * .6, p.getZ(i) + (R() - .5) * amt);
+      const key = `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`;
+      if (!moved.has(key)) moved.set(key, [(R() - .5) * amt, (R() - .5) * amt * .6, (R() - .5) * amt]);
+      const d = moved.get(key);
+      p.setXYZ(i, p.getX(i) + d[0], p.getY(i) + d[1], p.getZ(i) + d[2]);
     }
     geo.computeVertexNormals();
     return geo;
   }
 
-  function rock(size, seed, color = '#8b8c82') {
+  function rock(size, seed, color = '#77786f') {
     const g = jitter(new T.DodecahedronGeometry(size, 1), size * .35, seed);
     g.scale(1, .6, 1);
     return shadow(new T.Mesh(g, std({ color, flatShading: true, roughness: .95 })));
@@ -210,7 +214,7 @@ const Arena3D = (() => {
     lip.position.y = -.75; scene.add(lip);
     for (let i = 0; i < 18; i++) {
       const a = (i / 18) * Math.PI * 2 + R() * .2;
-      const r = rock(.35 + R() * .5, 50 + i, '#9a9b90');
+      const r = rock(.35 + R() * .5, 50 + i, '#86877d');
       r.position.set(Math.cos(a) * (10.2 + R() * .6), -.3, Math.sin(a) * (10.2 + R() * .6));
       scene.add(r);
     }
@@ -246,7 +250,7 @@ const Arena3D = (() => {
 
   function buildPile() {
     const coinGeo = new T.CylinderGeometry(.24, .24, .07, 24);
-    const coinMat = new T.MeshStandardMaterial({ color: '#ffc43a', metalness: 1, roughness: .28 });
+    const coinMat = new T.MeshStandardMaterial({ color: '#ffb81c', metalness: 1, roughness: .22, envMapIntensity: 1.6, emissive: '#3a2200' });
     const R = rng(4), list = [];
     for (let i = 0; i < 70; i++) {
       const a = R() * Math.PI * 2, d = Math.sqrt(R()) * 1.9;
@@ -294,8 +298,8 @@ const Arena3D = (() => {
     for (let i = 1; i <= FUR_LAYERS; i++) {
       const k = i / FUR_LAYERS;
       const mat = new T.MeshStandardMaterial({
-        color: color.clone().lerp(tip, k * .55), roughness: 1,
-        alphaMap: tex.fur, alphaTest: .35 + k * .6, side: T.FrontSide
+        color: color.clone().lerp(tip, k * .22), roughness: 1,
+        alphaMap: tex.fur, alphaTest: .22 + k * .68, side: T.FrontSide
       });
       const m = new T.Mesh(geo, mat);
       m.scale.copy(scale).multiplyScalar(1 + len * k);
@@ -317,7 +321,7 @@ const Arena3D = (() => {
     const bodyGeo = new T.SphereGeometry(.62, 40, 28);
     const body = shadow(new T.Mesh(bodyGeo, skin));
     body.scale.set(1, 1.12, .95); body.position.y = .8; rig.add(body);
-    addFur(rig, bodyGeo, body.scale, body.position, c, .2, light);
+    addFur(rig, bodyGeo, body.scale, body.position, c, .26, light);
     const bellyGeo = new T.SphereGeometry(.45, 32, 20);
     const belly = new T.Mesh(bellyGeo, new T.MeshStandardMaterial({ color: light, roughness: 1 }));
     belly.scale.set(1, 1.1, .55); belly.position.set(0, .64, .42); rig.add(belly);
@@ -490,10 +494,10 @@ const Arena3D = (() => {
   function frameCamera(dt) {
     const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight, a = w / h;
     const tanH = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
-    const dist = Math.max(15 / (tanH * a), 11.5 / tanH);
+    const dist = Math.max(11.4 / (tanH * a), 11.5 / tanH);
     let ang = Math.PI / 2;
     if (mode === 'lobby') { orbit += dt * .08; ang += orbit; }
-    const elev = a < 1 ? .9 : .7;
+    const elev = a < 1 ? .82 : .7;
     camera.position.set(Math.cos(ang) * dist * Math.cos(elev), dist * Math.sin(elev), Math.sin(ang) * dist * Math.cos(elev));
     const look = new T.Vector3(0, .3, a < 1 ? .8 : 1.6);
     if (shakeT > 0) {
@@ -509,13 +513,13 @@ const Arena3D = (() => {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     // shift the picture up so the cards at the bottom don't cover the arena
-    const shift = Math.min(h * .1, 80);
+    const shift = w < h ? -h * .07 : Math.min(h * .1, 80);
     camera.setViewOffset(w, h, 0, shift, w, h);
     camera.updateProjectionMatrix();
   }
 
   function loop() {
-    const dt = Math.min(clock.getDelta(), .05);
+    const dt = Math.min(clock.getDelta(), .1);
     frameCamera(dt);
     players.forEach((p) => { if (p.m && p.anim.mode !== 'gone') animatePlayer(p, dt); if (p.card) animateCard(p, dt); });
     pileScale += (pileTarget - pileScale) * Math.min(1, dt * 2);
@@ -587,7 +591,7 @@ const Arena3D = (() => {
     coinsTo(winners) {
       pileTarget = .25;
       const geo = new T.CylinderGeometry(.24, .24, .07, 20);
-      const mat = new T.MeshStandardMaterial({ color: '#ffc43a', metalness: 1, roughness: .25 });
+      const mat = new T.MeshStandardMaterial({ color: '#ffb81c', metalness: 1, roughness: .22, envMapIntensity: 1.6, emissive: '#3a2200' });
       winners.forEach((p) => {
         for (let i = 0; i < 22; i++) {
           const mesh = new T.Mesh(geo, mat); mesh.castShadow = true; mesh.visible = false;
