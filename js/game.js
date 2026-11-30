@@ -1,25 +1,11 @@
-const money = (n) => '$' + (Number.isInteger(n) ? n.toLocaleString('en-US') : n.toFixed(2));
-
-// Your coin balance and wins, kept in this browser across games.
-const Wallet = {
-  key: 'arena.wallet',
-  get() {
-    try { return JSON.parse(localStorage.getItem(this.key)) || { coins: 0, wins: 0 }; }
-    catch { return { coins: 0, wins: 0 }; }
-  },
-  add(coins) {
-    const w = this.get();
-    w.coins = Math.round((w.coins + coins) * 100) / 100;
-    w.wins += 1;
-    try { localStorage.setItem(this.key, JSON.stringify(w)); } catch {}
-    return w;
-  }
-};
+// Amounts are shown as coins: 🪙 1,250
+const money = (n) => '🪙 ' + (Number.isInteger(n) ? n.toLocaleString('en-US') : n.toFixed(2));
 
 class Game {
-  constructor({ name, time, prize, species }) {
+  constructor({ name, time, arena, species }) {
     this.timeLimit = time;
-    this.prize = prize;
+    this.arena = arena;
+    this.prize = arena.prize;
     this.round = 0;
     this.phase = 'idle';      // idle | choosing | reveal | resolve | over
     this.alive = true;        // false once the game is abandoned
@@ -44,7 +30,7 @@ class Game {
     UI.setPrize(this.prize);
     UI.buildPile();
     UI.buildPlayers(this.players);
-    UI.setMe(this.human, Wallet.get());
+    UI.setMe(this.human, Store.s);
     UI.clearLog();
     this.nextRound();
   }
@@ -143,7 +129,15 @@ class Game {
   end() {
     this.phase = 'over';
     clearInterval(this.timerId);
-    if (this.human.status === 'won') UI.setWallet(Wallet.add(this.human.winnings));
-    setTimeout(() => this.alive && UI.showResults(this.players, this.prize), 1200);
+    const st = Store.s.stats;
+    st.games++;
+    if (this.human.status === 'won') {
+      Store.earn(this.human.winnings);
+      st.wins++; st.coinsWon += this.human.winnings;
+    }
+    if (this.human.status === 'fallen') st.falls++;
+    Store.save();
+    UI.setWallet(Store.s);
+    setTimeout(() => this.alive && UI.showResults(this.players, this.prize, this.arena), 1200);
   }
 }

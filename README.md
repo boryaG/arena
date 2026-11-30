@@ -5,6 +5,13 @@ A small 3D card party game in plain HTML/CSS/JS (Three.js vendored in `js/vendor
 **Play:** https://claude.ai/artifact/5NnKBzxSc7Kw3CenwMiBr5 (private claude.ai page, updated by Claude after each change), or https://boryag.github.io/arena/ once GitHub Pages is turned on in Settings → Pages. On your phone, use "Add to Home Screen" (Safari: Share menu; Chrome: ⋮ menu) to install it like an app.
 Locally: open `index.html` in a browser. Test: `node tests/smoke.js`.
 
+## How the app works
+- **First launch:** enter your name and pick your animal. Change them later in Settings (gear icon in the lobby).
+- **Lobby:** coins, spins, settings, arenas and the Lucky Slot.
+- **Arenas:** Meadow Cliff costs 🪙100 to enter and the winner takes 🪙800. Desert Mesa is locked for now.
+- **Lucky Slot:** a 3×3 slot with 5 lines (3 rows and 2 diagonals). Spins refill, one every 5 minutes up to 20.
+- Decision time is **5 seconds** by default and can be changed in Settings.
+
 ## Rules
 10 players: you and 9 bots, each a fluffy 3D animal. Pick yours in the lobby from wolf, fox, giraffe, elephant, lion, rabbit, cat, dog, bird, crocodile and kangaroo. Each round everyone has `CONFIG.decisionTime` seconds (15 by default) to pick a card:
 - **♥ Red = grab the money.** If you're the *only* red, you win the whole prize (default **$100**) and the game ends.

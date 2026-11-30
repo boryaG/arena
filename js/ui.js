@@ -54,9 +54,9 @@ const UI = {
     $('#me-name').textContent = p.name;
     this.setWallet(wallet);
   },
-  setWallet(w) {
-    $('#me-coins').textContent = money(w.coins);
-    $('#me-wins').textContent = w.wins;
+  setWallet(s) {
+    $('#me-coins').textContent = (s.coins || 0).toLocaleString('en-US');
+    $('#me-wins').textContent = s.stats ? s.stats.wins : 0;
   },
 
   setTimer(left) {
@@ -137,13 +137,19 @@ const UI = {
     while (l.children.length > 4) l.lastChild.remove();
   },
 
-  showResults(players, prize) {
+  showResults(players, prize, arena) {
     const winners = players.filter((p) => p.status === 'won');
     const me = players.find((p) => p.isHuman);
     $('#results-title').textContent = me.status === 'won'
       ? (winners.length > 1 ? `You split the prize: ${money(me.winnings)}!` : `You won ${money(me.winnings)}!`)
       : winners.length > 1 ? `${winners.map((p) => p.name).join(' & ')} split ${money(prize)}`
       : `${winners[0]?.name ?? 'Nobody'} won ${money(prize)}`;
+    $('#results-reward').textContent = me.status === 'won'
+      ? `+${money(me.winnings)} added to your coins`
+      : `Entry fee: ${money(arena.entry)}. Better luck next time!`;
+    const again = $('#btn-again');
+    again.disabled = Store.s.coins < arena.entry;
+    again.textContent = again.disabled ? `Need ${money(arena.entry)} to play again` : `Play again (${money(arena.entry)})`;
     const order = { won: 0, active: 1, fallen: 2 };
     const sorted = [...players].sort((a, b) =>
       order[a.status] - order[b.status] || (b.outRound ?? 99) - (a.outRound ?? 99));

@@ -19,23 +19,80 @@
   <div id="scene" class="scene" aria-hidden="true"></div>
   <div id="labels" class="labels" aria-hidden="true"></div>
 
-  <!-- LOBBY -->
-  <section id="lobby" class="screen">
+  <!-- WELCOME (first launch only) -->
+  <section id="welcome" class="screen hidden">
     <div class="panel">
       <h1><span class="r">Red</span> <small>or</small> <span class="b">Black</span></h1>
-      <ul class="rules">
-        <li><span class="chip red">♥</span> <b>Red grabs the money</b>, but only if you're the <b>only</b> one</li>
-        <li><span class="chip red">♥♥</span> 2+ reds fall off the arena, unless everyone picks red</li>
-        <li><span class="chip black">♠</span> <b>Black stays</b>. No pick counts as black</li>
-        <li><span class="chip gold">2</span> Last 2 standing split the prize</li>
-      </ul>
+      <p class="tag">Welcome to the arena! Who are you?</p>
+      <label>Your name <input id="w-name" maxlength="14" placeholder="Type your name" autocomplete="off" /></label>
+      <div class="pick-label">Pick your animal</div>
+      <div id="w-animals" class="animal-pick"></div>
+      <button id="btn-welcome" class="btn" disabled>Let's go!</button>
+    </div>
+  </section>
+
+  <!-- LOBBY -->
+  <section id="lobby" class="screen hidden">
+    <div class="panel lobby">
+      <div class="lobby-top">
+        <div class="me-chip"><span class="me-emoji js-emoji"></span>
+          <div class="me-txt"><div class="me-nm js-name"></div><div class="me-sub">🏆 <span class="js-wins"></span> wins</div></div>
+        </div>
+        <button id="btn-settings" class="icon-btn" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.3 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
+      </div>
+      <div class="wallet-row"><span class="pill big js-coins"></span><span class="pill big js-spins"></span></div>
+
+      <h2 class="sec">Arenas</h2>
+      <div id="arena-list" class="arena-list"></div>
+
+      <h2 class="sec">Make money</h2>
+      <button id="btn-slot" class="slot-card">
+        <span class="slot-ico"><svg viewBox="0 0 100 100"><rect x="8" y="14" width="84" height="72" rx="14" fill="#c0261f"/><rect x="18" y="28" width="64" height="40" rx="6" fill="#fff"/><text x="50" y="60" text-anchor="middle" font-size="30" font-weight="900" fill="#c0261f">777</text></svg></span>
+        <span class="slot-txt"><b>Lucky Slot</b><span class="js-slot-sub"></span></span>
+        <span class="go">Spin ›</span>
+      </button>
+
+      <details class="how">
+        <summary>How to play</summary>
+        <ul class="rules">
+          <li><span class="chip red">♥</span> <b>Red grabs the money</b>, but only if you're the <b>only</b> one</li>
+          <li><span class="chip red">♥♥</span> 2+ reds fall off the arena, unless everyone picks red</li>
+          <li><span class="chip black">♠</span> <b>Black stays</b>. No pick counts as black</li>
+          <li><span class="chip gold">2</span> Last 2 standing split the prize</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="settings" class="screen hidden">
+    <div class="panel">
+      <div class="screen-head"><button class="icon-btn js-to-lobby" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15.5 4 7.5 12l8 8 1.8-1.8L11.1 12l6.2-6.2z"/></svg></button><h2>Settings</h2></div>
+      <label>Your name <input id="s-name" maxlength="14" autocomplete="off" /></label>
       <div class="pick-label">Your animal</div>
-      <div id="animal-pick" class="animal-pick"></div>
-      <label>Your name <input id="in-name" maxlength="14" value="Me" /></label>
-      <label>Arena prize ($) <input id="in-prize" type="number" min="1" max="1000000" value="100" /></label>
-      <label>Seconds to decide <input id="in-time" type="number" min="3" max="120" value="15" /></label>
-      <button id="btn-start" class="btn">Enter the arena</button>
-      <p class="hint">10 players: you vs 9 bots for now.</p>
+      <div id="s-animals" class="animal-pick"></div>
+      <label>Seconds to decide <input id="s-time" type="number" min="3" max="60" /></label>
+      <button id="btn-save" class="btn">Save</button>
+      <button id="btn-reset" class="btn-ghost">Reset progress</button>
+    </div>
+  </section>
+
+  <!-- SLOT -->
+  <section id="slot" class="screen hidden">
+    <div class="panel slot-panel">
+      <div class="screen-head"><button class="icon-btn js-to-lobby" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15.5 4 7.5 12l8 8 1.8-1.8L11.1 12l6.2-6.2z"/></svg></button><h2>Lucky Slot</h2>
+        <div class="head-pills"><span class="pill js-coins"></span><span class="pill js-spins"></span></div></div>
+      <div class="machine">
+        <div id="reels" class="reels">
+          <div class="reel"><div class="strip"></div></div>
+          <div class="reel"><div class="strip"></div></div>
+          <div class="reel"><div class="strip"></div></div>
+        </div>
+      </div>
+      <div id="slot-win" class="slot-win">3 in a row on any of 5 lines wins</div>
+      <button id="btn-spin" class="btn">SPIN</button>
+      <div id="slot-refill" class="hint"></div>
+      <details class="how"><summary>Paytable</summary><div id="paytable" class="paytable"></div></details>
     </div>
   </section>
 
@@ -74,18 +131,22 @@
   <section id="results" class="screen hidden">
     <div class="panel">
       <h1 id="results-title">Game over</h1>
+      <p id="results-reward" class="reward"></p>
       <ul id="results-list" class="results"></ul>
       <button id="btn-again" class="btn">Play again</button>
+      <button id="btn-lobby" class="btn-ghost">Back to lobby</button>
     </div>
   </section>
 
   <script src="js/vendor/three.min.js"></script>
   <script src="js/config.js"></script>
+  <script src="js/store.js"></script>
   <script src="js/rules.js"></script>
   <script src="js/players.js"></script>
   <script src="js/scene3d.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/game.js"></script>
+  <script src="js/slot.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>
