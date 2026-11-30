@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#2a1a4f"/>
+  <ellipse cx="256" cy="360" rx="200" ry="80" fill="#5b3315"/>
+  <ellipse cx="256" cy="345" rx="200" ry="80" fill="#c98d4b"/>
+  <g transform="rotate(-12 180 220)"><rect x="110" y="110" width="140" height="196" rx="18" fill="#e03131" stroke="#fff" stroke-width="10"/>
+  <text x="180" y="240" font-size="110" text-anchor="middle" fill="#fff" font-family="Arial">♥</text></g>
+  <g transform="rotate(12 332 220)"><rect x="262" y="110" width="140" height="196" rx="18" fill="#1e1e24" stroke="#fff" stroke-width="10"/>
+  <text x="332" y="240" font-size="110" text-anchor="middle" fill="#fff" font-family="Arial">♠</text></g>
+</svg>

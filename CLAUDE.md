@@ -1,0 +1,17 @@
+# Red or Black Arena
+
+A browser card game in plain HTML/CSS/JS with no build step, published by GitHub Pages from `main` at https://boryag.github.io/arena/.
+Anything pushed to `main` goes live in about a minute, so `main` must always be playable.
+
+## Layout
+- `js/rules.js`: game logic (`Rules.resolveRound`, `Rules.isGameOver`). The owner's rules go here.
+- `js/config.js`: tunables (decision time, delays, bot behaviour).
+- `js/game.js`: round loop. It talks to the DOM only through `UI`.
+- `js/players.js`: `Player` and the controllers (`BotController`, `HumanController`). Online players later get a `NetworkController`.
+- `js/ui.js` and `style.css`: rendering and animations (the fall and leave animations are in `style.css`).
+- `sw.js` and `manifest.webmanifest`: make it installable from the home screen. The service worker is network-first.
+
+## Workflow
+- After any change, run `node tests/smoke.js`. It plays full games at desktop and phone size and must print PASS twice. Look at the screenshots in `tests/out/` for visual changes.
+- Keep it dependency-free. Load scripts as classic `<script>` tags, not ES modules, so `index.html` also works from a local file.
+- Small, safe changes can go straight to `main`. Larger experiments go on a branch until the owner approves.
