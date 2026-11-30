@@ -75,12 +75,14 @@ fs.mkdirSync(out, { recursive: true });
     await page.click('[data-remove="0"]');
     await page.click('.pin-edit');
     await page.click('#pins .pin.empty');
+    check(await page.$$eval('#pick-list .pick-row', (l) => l.length) === 1, 'pinned Duel is not offered again');
     await page.fill('#pick-q', 'dil');
     await page.waitForTimeout(100);
     check(await page.$$eval('#pick-list .pick-row', (l) => l.length) === 1, 'search finds Dilemma');
     await shot('picker');
     await page.click('#pick-list .pick-row');
     check(await S(() => Store.s.pins.includes('a0')), 'Dilemma pinned again');
+    check(await page.isDisabled('#pins .pin.empty'), 'no + when every arena is pinned');
     check(await page.$$eval('#map .node.open', (l) => l.length) === 2, 'both games open');
     await shot('map');
 

@@ -101,9 +101,11 @@ const App = {
 
   // ---------- pinned shortcuts ----------
   renderPins() {
+    const canAdd = Store.s.unlocked.some((id) => !Store.s.pins.includes(id));
     const html = Store.s.pins.map((id, i) => {
       const ar = id && Arenas.byId(id);
-      if (!ar) return `<button class="pin empty" data-slot="${i}" aria-label="Add pinned arena">+</button>`;
+      if (!ar) return canAdd ? `<button class="pin empty" data-slot="${i}" aria-label="Add pinned arena">+</button>`
+        : `<button class="pin empty none" disabled title="Every unlocked arena is already pinned">+</button>`;
       return `<div class="pin-wrap"><button class="pin" data-slot="${i}" data-id="${ar.id}" title="${escapeHtml(ar.name)}">
           <span class="pin-ico">${ar.icon}</span><span class="pin-sub">${gemsTxt(ar.entry)}</span></button>
           ${this.editPins ? `<button class="pin-x" data-remove="${i}" aria-label="Remove ${escapeHtml(ar.name)}">×</button>` : ''}
@@ -176,13 +178,13 @@ const App = {
       this.closeModal(); this.refresh();
     });
     const draw = () => {
-      const list = Arenas.search(Store.s.unlocked, $('#pick-q').value);
-      $('#pick-list').innerHTML = list.length ? list.map((ar) => {
-        const pinned = Store.s.pins.includes(ar.id);
-        return `<button class="pick-row" data-pick="${ar.id}"><span class="pr-ico">${ar.icon}</span>
-          <span class="pr-txt"><b>${escapeHtml(ar.name)}</b><small>${escapeHtml(ar.place)} · ${gemsTxt(ar.entry)} → ${gemsTxt(ar.prize)}</small></span>
-          ${pinned ? '<span class="pr-tag">pinned</span>' : ''}</button>`;
-      }).join('') : '<p class="hint">No arena matches that name.</p>';
+      // each arena can be pinned only once, so pinned ones aren't offered
+      const free = Arenas.search(Store.s.unlocked, '').filter((ar) => !Store.s.pins.includes(ar.id));
+      const list = Arenas.search(Store.s.unlocked, $('#pick-q').value).filter((ar) => !Store.s.pins.includes(ar.id));
+      $('#pick-list').innerHTML = list.length ? list.map((ar) =>
+        `<button class="pick-row" data-pick="${ar.id}"><span class="pr-ico">${ar.icon}</span>
+          <span class="pr-txt"><b>${escapeHtml(ar.name)}</b><small>${escapeHtml(ar.place)} · ${gemsTxt(ar.entry)} → ${gemsTxt(ar.prize)}</small></span></button>`).join('')
+        : `<p class="hint">${free.length ? 'No arena matches that name.' : 'All your arenas are already pinned. Unlock Duel to add it.'}</p>`;
     };
     $('#pick-q').addEventListener('input', draw);
     draw();
