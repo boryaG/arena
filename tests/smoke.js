@@ -104,7 +104,7 @@ fs.mkdirSync(out, { recursive: true });
     check((await page.textContent('#modal')).includes('Duel'), 'duel rules shown before playing');
     await page.click('#modal [data-play]');
     await page.waitForSelector('#targets:not(.hidden) .tgt');
-    check(await S(() => Store.s.diamonds) === d1 - Arenas.get(1).entry, 'duel entry paid');
+    check(await S(() => Store.s.diamonds) === d1 - (await S(() => Arenas.get(1).entry)), 'duel entry paid');
     check(await page.$$eval('#targets .tgt', (l) => l.length) === 9, '9 players to pick from');
     await page.click('#targets .tgt');
     check(await S(() => game.picks.has(0)), 'your pick registered');
