@@ -4,9 +4,11 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
   <title>Red or Black Arena</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" />
   <link rel="stylesheet" href="style.css" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <meta name="theme-color" content="#1b1640" />
+  <meta name="theme-color" content="#4f7a33" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -14,44 +16,62 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
 </head>
 <body>
+  <div id="world" class="world" aria-hidden="true"></div>
+
   <!-- LOBBY -->
   <section id="lobby" class="screen">
     <div class="panel">
-      <h1><span class="r">Red</span> or <span class="b">Black</span></h1>
-      <p class="tag">10 players. Each round, pick a card.<br>
-        ♥ <b>Red</b> grabs the money, but only if you're the <b>only</b> one.<br>
-        2+ reds fall off the arena (unless everyone picks red).<br>
-        ♠ <b>Black</b> stays. Last 2 standing split the prize.</p>
-      <label>Your name <input id="in-name" maxlength="14" value="You" /></label>
+      <h1><span class="r">Red</span> <small>or</small> <span class="b">Black</span></h1>
+      <ul class="rules">
+        <li><span class="chip red">♥</span> <b>Red grabs the money</b>, but only if you're the <b>only</b> one</li>
+        <li><span class="chip red">♥♥</span> 2+ reds fall off the arena, unless everyone picks red</li>
+        <li><span class="chip black">♠</span> <b>Black stays</b>. No pick counts as black</li>
+        <li><span class="chip gold">2</span> Last 2 standing split the prize</li>
+      </ul>
+      <label>Your name <input id="in-name" maxlength="14" value="Me" /></label>
       <label>Arena prize ($) <input id="in-prize" type="number" min="1" max="1000000" value="100" /></label>
       <label>Seconds to decide <input id="in-time" type="number" min="3" max="120" value="15" /></label>
       <button id="btn-start" class="btn">Enter the arena</button>
-      <p class="hint">You vs 9 bots for now. Real players plug in later.</p>
+      <p class="hint">10 players: you vs 9 bots for now.</p>
     </div>
   </section>
 
   <!-- GAME -->
   <section id="game" class="screen hidden">
-    <header class="hud">
-      <div class="hud-left"><div id="hud-round">Round 1</div><div id="hud-prize"></div></div>
+    <button id="btn-back" class="round-btn" aria-label="Back to lobby">
+      <svg viewBox="0 0 24 24"><path d="M9 5 3 11l6 6v-4h6a4 4 0 0 1 0 8h-2v3h2a7 7 0 0 0 0-14H9z"/></svg>
+    </button>
+    <div class="top-banner">
+      <div id="hud-round">Round 1</div>
       <div id="hud-status">Pick a card!</div>
-      <div id="hud-alive"></div>
-    </header>
+    </div>
+    <div class="top-right">
+      <div id="hud-prize" class="pill"></div>
+      <div id="hud-alive" class="pill"></div>
+    </div>
+
+    <div id="timer" class="timer"><span id="timer-num">15</span><span class="sec">SEC</span></div>
 
     <div class="stage">
       <div id="arena" class="arena">
-        <div class="arena-floor"></div>
-        <div id="timer" class="timer">
-          <svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="45"/><circle id="timer-ring" class="ring" cx="50" cy="50" r="45"/></svg>
-          <span id="timer-num">15</span>
-        </div>
+        <div class="floor"><div class="tiles"></div></div>
+        <div id="basin" class="basin"><svg id="pile" viewBox="0 0 200 130" aria-hidden="true"></svg></div>
+        <div id="seats"></div>
         <div id="players"></div>
       </div>
     </div>
 
+    <div class="me-card">
+      <div class="avatar"><div id="me-avatar"></div><span id="me-wins" class="badge">0</span></div>
+      <div class="me-info">
+        <div id="me-name" class="me-name">Me</div>
+        <div class="bar"><span class="coin-ico"></span><span id="me-coins">0</span></div>
+      </div>
+    </div>
+
     <div id="hand" class="hand">
-      <button class="card red" data-choice="red"><span class="suit">♥</span><span class="lbl">GRAB $</span></button>
-      <button class="card black" data-choice="black"><span class="suit">♠</span><span class="lbl">STAY</span></button>
+      <button class="card red" data-choice="red"><span class="frame"></span><span class="chev">▲</span><span class="suit">♥</span><span class="lbl">GRAB $</span></button>
+      <button class="card black" data-choice="black"><span class="frame"></span><span class="chev">▲</span><span class="suit">♠</span><span class="lbl">STAY</span></button>
     </div>
     <div id="log" class="log"></div>
   </section>

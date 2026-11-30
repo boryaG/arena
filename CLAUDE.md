@@ -17,4 +17,4 @@ Anything pushed to `main` goes live in about a minute, so `main` must always be 
 - Small, safe changes can go straight to `main`. Larger experiments go on a branch until the owner approves.
 
 ## Publishing
-- After pushing, also republish the claude.ai page (https://claude.ai/artifact/5NnKBzxSc7Kw3CenwMiBr5) with the Artifact tool, passing that URL. The page file is `index.html` reduced to its `<title>`, stylesheet link and `<body>` contents, with `style.css` and `js/*` sent as `files`. Service workers don't run there, which is expected.
+- After pushing, also republish the claude.ai page (https://claude.ai/artifact/5NnKBzxSc7Kw3CenwMiBr5) with the Artifact tool, passing that URL. The page file is `index.html` reduced to its `<title>`, Google Fonts and stylesheet links and `<body>` contents, with `style.css` and `js/*` sent as `files`. Service workers don't run there, which is expected.

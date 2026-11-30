@@ -19,7 +19,7 @@ The rules are in `js/rules.js` and tested by `node tests/rules.test.js`.
 |---|---|
 | `js/config.js` | timer, bot count, delays |
 | `js/rules.js` | **game rules** |
-| `js/players.js` | `Player`, `BotController` (each bot goes for red about once per N players), `HumanController` |
+| `js/players.js` | `Player`, `BotController` (bots pick red or black at random, `CONFIG.botRedChance`), `HumanController` |
 | `js/game.js` | round loop: timer → choose → reveal → resolve → animate |
 | `js/ui.js` | DOM, layout, fall and winner animations |
 

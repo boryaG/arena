@@ -1,4 +1,20 @@
-const money = (n) => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
+const money = (n) => '$' + (Number.isInteger(n) ? n.toLocaleString('en-US') : n.toFixed(2));
+
+// Your coin balance and wins, kept in this browser across games.
+const Wallet = {
+  key: 'arena.wallet',
+  get() {
+    try { return JSON.parse(localStorage.getItem(this.key)) || { coins: 0, wins: 0 }; }
+    catch { return { coins: 0, wins: 0 }; }
+  },
+  add(coins) {
+    const w = this.get();
+    w.coins = Math.round((w.coins + coins) * 100) / 100;
+    w.wins += 1;
+    try { localStorage.setItem(this.key, JSON.stringify(w)); } catch {}
+    return w;
+  }
+};
 
 class Game {
   constructor({ name, time, prize }) {
@@ -7,7 +23,7 @@ class Game {
     this.round = 0;
     this.phase = 'idle';      // idle | choosing | reveal | resolve | over
     this.alive = true;        // false once the game is abandoned
-    const human = new Player({ id: 0, name, color: '#ffffff', isHuman: true, controller: new HumanController() });
+    const human = new Player({ id: 0, name, color: '#3fb8d0', isHuman: true, controller: new HumanController() });
     this.human = human;
     this.players = [human];
     for (let i = 1; i < CONFIG.playerCount; i++) {
@@ -23,8 +39,9 @@ class Game {
   start() {
     UI.showScreen('game');
     UI.setPrize(this.prize);
+    UI.buildPile();
     UI.buildPlayers(this.players);
-    UI.layout(this.players);
+    UI.setMe(this.human, Wallet.get());
     UI.clearLog();
     this.nextRound();
   }
@@ -56,10 +73,10 @@ class Game {
     active.forEach((p) => p.controller.requestDecision(ctx, (c) => this.submit(p, c)));
 
     const endAt = performance.now() + this.timeLimit * 1000;
-    UI.setTimer(this.timeLimit, this.timeLimit);
+    UI.setTimer(this.timeLimit);
     this.timerId = setInterval(() => {
       const left = Math.max(0, (endAt - performance.now()) / 1000);
-      UI.setTimer(left, this.timeLimit);
+      UI.setTimer(left);
       if (left <= 0) this.lockIn();
     }, 100);
   }
@@ -97,14 +114,15 @@ class Game {
     res.lose.forEach((p) => { p.status = 'fallen'; p.outRound = this.round; });
     res.winners.forEach((p) => { p.status = 'won'; p.outRound = this.round; p.winnings = share; });
 
-    const names = (arr) => arr.map((p) => escapeHtml(p.name)).join(', ');
+    const names = (arr) => arr.map((p) => (p.isHuman ? 'You' : escapeHtml(p.name))).join(', ');
+    const youWin = res.winners.length === 1 && res.winners[0].isHuman;
     const msg = {
-      solo: `💰 ${names(res.winners)} grabbed it alone and wins ${money(share)}!`,
+      solo: youWin ? `💰 You grabbed it alone and win ${money(share)}!` : `💰 ${names(res.winners)} grabbed it alone and wins ${money(share)}!`,
       crowd: `${res.lose.length} players grabbed for the money. They all fall!`,
       allRed: 'Everyone grabbed at once. Nobody falls!',
       noRed: 'Nobody went for the money…',
       tie: `Only 2 left! ${names(res.winners)} split the prize: ${money(share)} each`,
-      lastStanding: `${names(res.winners)} is the last one standing and wins ${money(share)}!`,
+      lastStanding: youWin ? `You're the last one standing and win ${money(share)}!` : `${names(res.winners)} is the last one standing and wins ${money(share)}!`,
       timeLimit: `Round limit reached. ${res.winners.length} players split it: ${money(share)} each`
     }[res.reason];
     UI.setStatus(msg);
@@ -114,7 +132,6 @@ class Game {
     if (!this.alive) return;
 
     if (res.winners.length) return this.end();
-    UI.layout(this.active());
     UI.setAlive(this.active().length, this.players.length);
     await sleep(CONFIG.betweenRounds);
     this.nextRound();
@@ -123,6 +140,7 @@ class Game {
   end() {
     this.phase = 'over';
     clearInterval(this.timerId);
+    if (this.human.status === 'won') UI.setWallet(Wallet.add(this.human.winnings));
     setTimeout(() => this.alive && UI.showResults(this.players, this.prize), 1200);
   }
 }

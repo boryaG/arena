@@ -22,12 +22,11 @@ class Player {
  * choice arrives over a socket. The engine doesn't change.
  */
 class BotController {
-  // greed ~1 means "goes for the money about once per N players"
-  constructor(greed = 0.6 + Math.random() * 0.9) { this.greed = greed; this.t = null; }
+  // For now bots pick at random: CONFIG.botRedChance (50%) red, otherwise black.
+  constructor(redChance = CONFIG.botRedChance) { this.redChance = redChance; this.t = null; }
   requestDecision(ctx, submit) {
     const ms = (0.8 + Math.random() * ctx.timeLimit * 0.75) * 1000;
-    const pRed = Math.min(0.9, this.greed / ctx.activeCount);
-    this.t = setTimeout(() => submit(Math.random() < pRed ? 'red' : 'black'), ms);
+    this.t = setTimeout(() => submit(Math.random() < this.redChance ? 'red' : 'black'), ms);
   }
   cancel() { clearTimeout(this.t); }
 }
