@@ -170,6 +170,7 @@ const SlotUI = {
 };
 
 function fmtTime(ms) {
-  const t = Math.ceil(ms / 1000), m = Math.floor(t / 60), s = t % 60;
-  return `${m}:${String(s).padStart(2, '0')}`;
+  const t = Math.ceil(ms / 1000), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+  const mm = h ? String(m).padStart(2, '0') : m;
+  return `${h ? h + ':' : ''}${mm}:${String(s).padStart(2, '0')}`;
 }
