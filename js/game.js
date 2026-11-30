@@ -23,7 +23,7 @@ class Game {
     this.round = 0;
     this.phase = 'idle';      // idle | choosing | reveal | resolve | over
     this.alive = true;        // false once the game is abandoned
-    const human = new Player({ id: 0, name, color: '#3fb8d0', isHuman: true, controller: new HumanController() });
+    const human = new Player({ id: 0, name, color: '#1fc7e8', isHuman: true, controller: new HumanController() });
     this.human = human;
     this.players = [human];
     for (let i = 1; i < CONFIG.playerCount; i++) {

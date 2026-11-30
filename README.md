@@ -1,6 +1,6 @@
 # Red or Black Arena
 
-A small card-based party game in plain HTML/CSS/JS, with no build step.
+A small 3D card party game in plain HTML/CSS/JS (Three.js vendored in `js/vendor/`), with no build step.
 
 **Play:** https://claude.ai/artifact/5NnKBzxSc7Kw3CenwMiBr5 (private claude.ai page, updated by Claude after each change), or https://boryag.github.io/arena/ once GitHub Pages is turned on in Settings → Pages. On your phone, use "Add to Home Screen" (Safari: Share menu; Chrome: ⋮ menu) to install it like an app.
 Locally: open `index.html` in a browser. Test: `node tests/smoke.js`.
@@ -21,7 +21,8 @@ The rules are in `js/rules.js` and tested by `node tests/rules.test.js`.
 | `js/rules.js` | **game rules** |
 | `js/players.js` | `Player`, `BotController` (bots pick red or black at random, `CONFIG.botRedChance`), `HumanController` |
 | `js/game.js` | round loop: timer → choose → reveal → resolve → animate |
-| `js/ui.js` | DOM, layout, fall and winner animations |
+| `js/scene3d.js` | 3D arena, fluffy monsters, falls, coins (Three.js) |
+| `js/ui.js` | HUD, labels, screens; drives the 3D scene |
 
 ## Multiplayer later
 Every player has a controller with `requestDecision(ctx, submit)` and `cancel()`.

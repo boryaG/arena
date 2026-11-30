@@ -1,7 +1,7 @@
 const BOT_NAMES = ['Bluffy', 'Sir Wobble', 'Captain Nope', 'Lady Luck', 'Mr. Beans',
   'Chonk', 'Zippy', 'Grandma Ace', 'Turbo Tim', 'Noodle', 'Dr. Risk', 'Pickles'];
-const COLORS = ['#ff6b6b', '#4dabf7', '#51cf66', '#fcc419', '#cc5de8', '#ff922b',
-  '#20c997', '#f06595', '#94d82d', '#748ffc', '#e599f7', '#66d9e8'];
+const COLORS = ['#ff3b5c', '#2f7bff', '#2ee06b', '#ffcc00', '#b34dff', '#ff7a1a',
+  '#00d1c1', '#ff4fc3', '#9be22d', '#5b5bff', '#ff9ecf', '#00b7ff'];
 
 class Player {
   constructor({ id, name, color, isHuman, controller }) {
