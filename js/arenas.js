@@ -1,9 +1,12 @@
 /*
  * Endless arena map. Arena i (0, 1, 2, …) is generated from its number, so the list never ends.
- * Arena i unlocks at player level i + 1. Entry and prize are in diamonds and grow ~18% per arena.
+ * Arenas 0 and 1 are open from level 1; after that arena i unlocks at level i.
+ * Entry and prize are in diamonds and grow ~18% per arena.
+ * mode 'classic' = red/black rules; mode 'duel' = pick a player to knock out (see DuelRules).
  */
 const ARENA_BASE = [
   { name: 'Meadow Cliff',   icon: '🌿', theme: 'meadow' },
+  { name: 'Duel Dome',      icon: '⚔️', theme: 'night', mode: 'duel' },
   { name: 'Desert Mesa',    icon: '🏜️', theme: 'desert' },
   { name: 'Frost Peak',     icon: '❄️', theme: 'frost' },
   { name: 'Volcano Rim',    icon: '🌋', theme: 'volcano' },
@@ -43,15 +46,19 @@ const Arenas = {
       id: 'a' + i, index: i,
       name: b.name + (this.ROMAN[lap] ?? ` ${lap}`),
       icon: b.icon, theme: b.theme,
-      level: i + 1,
+      level: Math.max(1, i),
+      mode: b.mode || 'classic',
       entry, prize: entry * 8
     };
   },
 
   byId(id) { const i = parseInt(String(id).slice(1), 10); return Number.isFinite(i) && i >= 0 ? this.get(i) : null; },
 
+  // the arena a level-up to `level` unlocks
+  newAt(level) { return this.get(level); },
+
   // unlocked arenas for a player level, newest first
-  unlocked(level) { return Array.from({ length: level }, (_, i) => this.get(level - 1 - i)); },
+  unlocked(level) { return Array.from({ length: level + 1 }, (_, i) => this.get(level - i)); },
 
   search(level, q) {
     const s = q.trim().toLowerCase();

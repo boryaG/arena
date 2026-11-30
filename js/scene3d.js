@@ -13,6 +13,7 @@ const Arena3D = (() => {
   let mode = 'lobby', orbit = 0, shakeT = 0;
   let players = [];
   let pile, pileScale = 1, pileTarget = 1;
+  let targetGroup = null;   // duel target arcs
   const flyers = [];           // coins in flight
   const tmpV = new T.Vector3();
 
@@ -781,6 +782,32 @@ const Arena3D = (() => {
         }
       });
     },
-    shake() { shakeT = .35; }
+    shake() { shakeT = .35; },
+
+    // Duel: glowing arcs from each picker's head to the head of the player they picked
+    showTargets(pairs) {
+      this.clearTargets();
+      targetGroup = new T.Group();
+      pairs.forEach(({ from, to, color }) => {
+        if (!from.m || !to.m) return;
+        const a = from.m.root.position.clone().setY(from.m.root.position.y + from.m.top - .2);
+        const b = to.m.root.position.clone().setY(to.m.root.position.y + to.m.top - .2);
+        const mid = a.clone().lerp(b, .5); mid.y += 2.2 + a.distanceTo(b) * .15;
+        const curve = new T.QuadraticBezierCurve3(a, mid, b);
+        const mat = new T.MeshBasicMaterial({ color, transparent: true, opacity: .9 });
+        targetGroup.add(new T.Mesh(new T.TubeGeometry(curve, 32, .05, 8, false), mat));
+        const tip = new T.Mesh(new T.ConeGeometry(.16, .4, 12), mat);
+        tip.position.copy(curve.getPoint(.97));
+        tip.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), curve.getTangent(.97).normalize());
+        targetGroup.add(tip);
+      });
+      scene.add(targetGroup);
+    },
+    clearTargets() {
+      if (!targetGroup) return;
+      scene.remove(targetGroup);
+      targetGroup.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+      targetGroup = null;
+    }
   };
 })();

@@ -156,6 +156,7 @@ const UI = {
       order[a.status] - order[b.status] || (b.outRound ?? 99) - (a.outRound ?? 99));
     $('#results-list').innerHTML = sorted.map((p) => {
       const what = p.status === 'won' ? `🏆 Won ${gemsTxt(p.winnings)}`
+        : p.duelWins != null ? `⭐ ${p.duelWins} round win${p.duelWins === 1 ? '' : 's'}`
         : p.status === 'active' ? '😐 Stayed, won nothing'
         : `💀 Fell in round ${p.outRound}`;
       return `<li class="${p.isHuman ? 'me' : ''} ${p.status}"><span class="dot" style="background:${p.color}"></span>

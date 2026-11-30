@@ -394,3 +394,22 @@ input { width: 140px; padding: 9px 11px; border-radius: 11px; border: 2px solid 
   .reels { --cell: min(84px, calc((100vw - 150px) / 3)); }
   .bets button { font-size: .85rem; }
 }
+
+/* ---------- duel ---------- */
+.targets { position: absolute; z-index: 450; left: 50%; bottom: max(12px, env(safe-area-inset-bottom, 0px)); translate: -50% 0;
+  width: min(760px, calc(100% - 32px)); display: flex; gap: 8px; overflow-x: auto; padding: 8px; border-radius: 18px;
+  background: rgba(28,22,16,.88); border: 3px solid var(--gold-dk); scrollbar-width: thin; }
+.tgt { flex: none; width: 82px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 4px; border-radius: 14px; cursor: pointer;
+  border: 2px solid #6b5432; background: #1d1915; color: #fff; font-family: var(--text); }
+.tgt:not(:disabled):hover { border-color: #ff6b6b; transform: translateY(-2px); }
+.tgt.on { border-color: #ffd43b; background: #5a1d1d; box-shadow: 0 0 0 2px #ffd43b; }
+.tgt:disabled:not(.on) { opacity: .5; cursor: default; }
+.tgt-ico { font-size: 28px; line-height: 1; }
+.tgt-nm { font: .78rem var(--display); max-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tgt-st { font-size: .6rem; }
+.plabel.pickable { pointer-events: auto; cursor: pointer; }
+.plabel.pickable .name { padding: 2px 8px; border-radius: 10px; background: rgba(214,47,47,.75); }
+.plabel.pickable .name::before { content: "🎯 "; }
+.mode-tag { font-style: normal; font: .62rem var(--text); font-weight: 900; padding: 1px 5px; border-radius: 6px; background: #d62f2f; vertical-align: middle; }
+.mode-info { margin: 0; padding: 10px 12px; border-radius: 12px; background: rgba(0,0,0,.25); color: #e8dcc4; font-size: .9rem; line-height: 1.4; }
+body.duel .log { bottom: 120px; }

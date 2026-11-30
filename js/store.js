@@ -12,7 +12,7 @@ const Store = {
       level: 1, xp: 0,
       chestSince: now,                       // coin chest fills from this moment
       daily: { last: null, streak: 0 },      // last claimed day (YYYY-MM-DD) and streak 1-7
-      pins: ['a0', null, null],              // pinned arena ids
+      pins: ['a0', 'a1', null],              // pinned arena ids (Meadow Cliff, Duel Dome)
       seenLevel: 1,                          // highest level whose new arena was announced
       bet: CONFIG.bets[0], freeSpins: 0,
       settings: { time: CONFIG.decisionTime },

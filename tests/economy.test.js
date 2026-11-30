@@ -18,7 +18,7 @@ Store.load(T0);
 check('new player: 1,000 coins, 30 diamonds, level 1', Store.s.coins === 1000 && Store.s.diamonds === 30 && Store.s.level === 1);
 check('new player has no name yet', Store.isNew());
 check('default decision time is 5s', Store.s.settings.time === 5);
-check('first arena is pinned by default', Store.s.pins[0] === 'a0' && Store.s.pins.length === 3);
+check('Meadow Cliff and Duel Dome pinned by default', Store.s.pins.join() === 'a0,a1,');
 Store.setProfile('Bo', 'lion');
 Store.load(T0);
 check('profile is saved', Store.s.name === 'Bo' && Store.s.animal === 'lion');
@@ -48,21 +48,22 @@ check('day 7 gives 2,500 coins + 20 diamonds', r.streak === 7 && r.coins === 250
 // XP and levels
 const lv = Store.addXp(CONFIG.xpNeeded(1) + CONFIG.xpNeeded(2) + 5);
 check('enough XP gives 2 levels', lv.join() === '2,3' && Store.s.level === 3 && Store.s.xp === 5);
-check('level 3 unlocks arena 3, not arena 4', Store.isUnlocked(Arenas.get(2)) && !Store.isUnlocked(Arenas.get(3)));
+check('level 3 unlocks arena #3, not #4', Store.isUnlocked(Arenas.get(3)) && !Store.isUnlocked(Arenas.get(4)));
+check('Duel Dome is open from level 1', Arenas.get(1).mode === 'duel' && Arenas.get(1).level === 1);
 
 // endless arenas
 check('arena 0 is Meadow Cliff, 10 in, 80 out', Arenas.get(0).name === 'Meadow Cliff' && Arenas.get(0).entry === 10 && Arenas.get(0).prize === 80);
-check('arenas keep going (arena 45 exists)', Arenas.get(45).name.endsWith(' III') && Arenas.get(45).level === 46);
+check('arenas keep going (arena 45 exists)', Arenas.get(45).name.endsWith(' III') && Arenas.get(45).level === 45);
 check('entry grows with each arena', Arenas.get(10).entry > Arenas.get(9).entry);
 check('byId round-trips', Arenas.byId('a7').index === 7 && Arenas.byId('zzz') === null);
-check('unlocked list is newest first', Arenas.unlocked(3).map((a) => a.index).join() === '2,1,0');
-check('search by name', Arenas.search(20, 'frost').length === 1 && Arenas.search(20, '').length === 20);
+check('unlocked list is newest first', Arenas.unlocked(3).map((a) => a.index).join() === '3,2,1,0');
+check('search by name', Arenas.search(20, 'frost').length === 1 && Arenas.search(20, '').length === 21);
 
 // pins
-Store.setPin(1, 'a2');
-check('pin into empty slot', Store.s.pins.join() === 'a0,a2,');
-Store.setPin(0, 'a2');
-check('pinning again moves it (no duplicates)', Store.s.pins.join() === 'a2,,');
+Store.setPin(2, 'a3');
+check('pin into empty slot', Store.s.pins.join() === 'a0,a1,a3');
+Store.setPin(0, 'a3');
+check('pinning again moves it (no duplicates)', Store.s.pins.join() === 'a3,a1,');
 Store.removePin(0);
 check('remove pin', Store.emptyPin() === 0);
 

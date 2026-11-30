@@ -10,7 +10,10 @@ Anything pushed to `main` goes live in about a minute, so `main` must always be 
   - Coin chest: +500 every 2h, even offline, holding up to 2,500.
   - Daily bonus: 7-day streak.
   - Buying coins is **test mode, free** (`Store.buyCoins`). Connect a real payment provider before release.
-- `js/arenas.js`: endless generated arenas (`Arenas.get(i)`: name, icon, 3D theme, level i+1, entry about 10×1.18^i diamonds, prize 8× entry).
+- `js/arenas.js`: endless generated arenas (`Arenas.get(i)`: name, icon, 3D theme, mode, level, entry about 10×1.18^i diamonds, prize 8× entry). Arenas 0 (Meadow Cliff) and 1 (Duel Dome) are open from level 1; after that arena i unlocks at level i. `Arenas.newAt(level)` is the arena a level-up unlocks.
+- Two arena modes:
+  - `classic` (`js/game.js`, `Rules`): red/black.
+  - `duel` (`js/duel.js`, `DuelRules`): each turn everyone picks a player to knock out. The last 1–2 standing win the round (⭐), a round where everyone is knocked out is replayed, and the first to 3 ⭐ takes the prize (ties split it). `DuelGame` has the same interface as `Game`.
 - `js/store.js`: the save in localStorage (`arena.save.v2`): profile, coins, diamonds, level/xp, chest, daily, pins, free spins, settings and stats.
 - `js/slot.js`: `SlotLogic` (pure: roll, payout at a bet) and `SlotUI`. A 100-coin spin pays about 5.7 diamonds on average.
 - `js/config.js`: every economy number (start, chest, daily, bets, coin packs, XP curve, match XP).
@@ -24,6 +27,7 @@ Anything pushed to `main` goes live in about a minute, so `main` must always be 
 - `sw.js` and `manifest.webmanifest`: make it installable from the home screen. The service worker is network-first.
 
 ## Workflow
+- After pushing, confirm the commit is on GitHub (`gh api repos/boryaG/arena/commits --jq '.[0].sha'`). An earlier push once looked successful but never landed.
 - After any change, run `node tests/rules.test.js` and `node tests/economy.test.js` (all cases must pass) and `node tests/smoke.js`, which walks welcome → home (slot, shop, daily) → unlock and pin → picker search → map → match → results and which plays full games at desktop and phone size (in `?quality=low`, because the headless browser renders 3D on the CPU at a few frames per second) and must print PASS twice. Look at the screenshots in `tests/out/` for visual changes.
 - Keep it dependency-free. Load scripts as classic `<script>` tags, not ES modules, so `index.html` also works from a local file.
 - Small, safe changes can go straight to `main`. Larger experiments go on a branch until the owner approves.

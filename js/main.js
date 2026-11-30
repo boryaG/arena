@@ -61,7 +61,7 @@ const App = {
   // ---------- arena map: newest arenas first, a few locked ones teased above ----------
   renderMap() {
     const lvl = Store.s.level;
-    const top = lvl + 3;                         // show 3 locked arenas ahead
+    const top = lvl + 4;                         // open arenas 0..lvl, plus 3 locked ones ahead
     const list = Array.from({ length: top }, (_, k) => Arenas.get(top - 1 - k));
     const ROW = 118;
     const xs = list.map((ar) => 50 + Math.sin(ar.index * 1.25) * 26);   // winding path
@@ -72,12 +72,12 @@ const App = {
     const path = `<svg class="map-path" viewBox="0 0 100 ${list.length * ROW}" preserveAspectRatio="none">
       <polyline points="${pts.join(' ')}" vector-effect="non-scaling-stroke"/></svg>`;
     const nodes = list.map((ar, k) => {
-      const open = Store.isUnlocked(ar), current = ar.index === lvl - 1;
+      const open = Store.isUnlocked(ar), current = ar.index === lvl;
       const pinned = Store.s.pins.includes(ar.id);
       return `<button class="node ${open ? 'open' : 'locked'}${current ? ' current' : ''}" data-id="${ar.id}"
           style="left:${xs[k]}%;top:${k * ROW}px">
         <span class="node-ico">${open ? ar.icon : '🔒'}${pinned ? '<i class="pin-mark">📌</i>' : ''}</span>
-        <span class="node-name">${escapeHtml(ar.name)}</span>
+        <span class="node-name">${escapeHtml(ar.name)}${ar.mode === 'duel' ? ' <i class="mode-tag">DUEL</i>' : ''}</span>
         <span class="node-sub">${open ? `${gemsTxt(ar.entry)} → ${gemsTxt(ar.prize)}` : `Level ${ar.level}`}</span>
       </button>`;
     }).join('');
@@ -115,6 +115,9 @@ const App = {
     const pinned = Store.s.pins.includes(ar.id);
     this.modal(`<div class="m-head"><span class="m-ico">${ar.icon}</span><div><h3>${escapeHtml(ar.name)}</h3>
         <p>Level ${ar.level} arena · 10 players</p></div></div>
+      <p class="mode-info">${ar.mode === 'duel'
+        ? '⚔️ <b>Duel:</b> each turn, pick a player to knock out. Everyone picked falls. The last 1 or 2 standing win the round ⭐. First to ⭐⭐⭐ takes the prize.'
+        : '♥ <b>Classic:</b> red grabs the prize only if you are the only red. 2+ reds fall. ♠ black stays.'}</p>
       <div class="m-stats"><div><small>Entry</small><b>${gemsTxt(ar.entry)}</b></div><div><small>Winner takes</small><b>${gemsTxt(ar.prize)}</b></div></div>
       <button class="btn" data-play ${can ? '' : 'disabled'}>${can ? `Play · ${gemsTxt(ar.entry)}` : `Need ${gemsTxt(ar.entry)}`}</button>
       ${can ? '' : '<button class="btn-ghost" data-goslot>Win diamonds in the slot</button>'}
@@ -173,7 +176,7 @@ const App = {
   },
 
   announceUnlock() {
-    const ar = Arenas.get(Store.s.level - 1);
+    const ar = Arenas.newAt(Store.s.level);
     Store.s.seenLevel = Store.s.level; Store.save();
     this.pinFlow(ar, `Level ${Store.s.level}! New arena unlocked`);
   },
@@ -247,7 +250,8 @@ const App = {
     this.arena = ar;
     game?.stop();
     Arena3D.setTheme(ar.theme);
-    game = new Game({ name: Store.s.name, species: Store.s.animal, time: Store.s.settings.time, arena: ar });
+    const Mode = ar.mode === 'duel' ? DuelGame : Game;
+    game = new Mode({ name: Store.s.name, species: Store.s.animal, time: Store.s.settings.time, arena: ar });
     game.start();
   },
 

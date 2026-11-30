@@ -49,3 +49,32 @@ const Rules = {
   }
 };
 
+
+/*
+ * DUEL RULES (Duel arenas)
+ *   Each turn every standing player picks another standing player (or nobody).
+ *   Everyone who was picked is knocked out.
+ *   - 3+ left standing      -> next turn
+ *   - 1 or 2 left standing  -> each of them wins the round (+1 star)
+ *   - nobody left standing  -> round is void and replayed
+ *   First to DuelRules.WINS round wins takes the prize (ties split it).
+ */
+const DuelRules = {
+  WINS: 3,
+
+  // alive: players; picks: Map(playerId -> targetId | null)
+  resolveTurn(alive, picks) {
+    const targeted = new Set();
+    for (const p of alive) {
+      const t = picks.get(p.id);
+      if (t != null && t !== p.id && alive.some((x) => x.id === t)) targeted.add(t);
+    }
+    const out = alive.filter((p) => targeted.has(p.id));
+    const standing = alive.filter((p) => !targeted.has(p.id));
+    const outcome = standing.length === 0 ? 'void' : standing.length <= 2 ? 'roundWin' : 'continue';
+    return { out, standing, outcome };
+  },
+
+  // players who have reached the needed number of round wins
+  matchWinners(players) { return players.filter((p) => (p.duelWins || 0) >= this.WINS); }
+};

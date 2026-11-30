@@ -31,8 +31,8 @@ fs.mkdirSync(out, { recursive: true });
     await page.waitForSelector('#home:not(.hidden)');
     await page.waitForTimeout(300);
     await shot('home');
-    check(await page.$$eval('#pins .pin:not(.empty)', (l) => l.length) === 1, 'one pinned arena at start');
-    check(await page.$$eval('#pins .pin.empty', (l) => l.length) === 2, 'two empty shortcuts with +');
+    check(await page.$$eval('#pins .pin:not(.empty)', (l) => l.length) === 2, 'two pinned arenas at start');
+    check(await page.$$eval('#pins .pin.empty', (l) => l.length) === 1, 'one empty shortcut with +');
 
     // slot: bet coins, win diamonds
     await page.click('.quicknav [data-zone="zone-slot"]');
@@ -58,7 +58,7 @@ fs.mkdirSync(out, { recursive: true });
     check((await page.textContent('#modal')).includes('New arena unlocked'), 'unlock modal shown');
     await shot('unlock');
     await page.click('#modal .btn[data-slot]');
-    check(await S(() => Store.s.pins.includes('a4')), 'new arena pinned');
+    check(await S(() => Store.s.pins.includes('a5')), 'new arena pinned');
 
     // remove a pin, then "+" -> search -> pick
     await page.click('.pin-edit');
@@ -70,12 +70,12 @@ fs.mkdirSync(out, { recursive: true });
     check(await page.$$eval('#pick-list .pick-row', (l) => l.length) === 1, 'search finds Frost Peak');
     await shot('picker');
     await page.click('#pick-list .pick-row');
-    check(await S(() => Store.s.pins.includes('a2')), 'picked arena pinned');
+    check(await S(() => Store.s.pins.includes('a3')), 'picked arena pinned');
 
-    // map: level 5 -> 5 open + 3 locked
+    // map: level 5 -> 6 open (incl. Duel Dome) + 3 locked
     await page.click('.quicknav [data-zone="zone-map"]');
     await page.waitForTimeout(700);
-    check(await page.$$eval('#map .node.open', (l) => l.length) === 5, '5 open arenas');
+    check(await page.$$eval('#map .node.open', (l) => l.length) === 6, '6 open arenas');
     check(await page.$$eval('#map .node.locked', (l) => l.length) === 3, '3 locked arenas teased');
     await shot('map');
 
@@ -96,6 +96,22 @@ fs.mkdirSync(out, { recursive: true });
     check((await page.textContent('#results-reward')).includes('XP'), 'XP shown in results');
     await page.click('#btn-lobby');
     await page.waitForSelector('#home:not(.hidden)');
+
+    // duel: pick a player, see the reveal, then leave (back button twice)
+    const d1 = await S(() => Store.s.diamonds);
+    await page.click('#map .node[data-id="a1"]');
+    check((await page.textContent('#modal')).includes('Duel'), 'duel rules shown before playing');
+    await page.click('#modal [data-play]');
+    await page.waitForSelector('#targets:not(.hidden) .tgt');
+    check(await S(() => Store.s.diamonds) === d1 - Arenas.get(1).entry, 'duel entry paid');
+    check(await page.$$eval('#targets .tgt', (l) => l.length) === 9, '9 players to pick from');
+    await page.click('#targets .tgt');
+    check(await S(() => game.picks.has(0)), 'your pick registered');
+    await page.waitForFunction(() => game.turn >= 2 || game.round >= 2 || game.phase === 'over', null, { timeout: 120000 });
+    await shot('duel');
+    await page.click('#btn-back'); await page.click('#btn-back');
+    await page.waitForSelector('#home:not(.hidden)');
+    check(await page.isHidden('#targets'), 'target bar hidden after leaving');
 
     const ok = errors.length === 0;
     failed ||= !ok;
