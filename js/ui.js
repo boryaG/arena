@@ -13,16 +13,6 @@ const LINES = {
 };
 
 
-function dudeHtml(p) {
-  return `<div class="dude" style="--c:${p.color}">
-      <div class="horn l"></div><div class="horn r"></div>
-      <div class="arm l"></div><div class="arm r"></div>
-      <div class="body"><div class="belly"></div><div class="eyes"><i></i><i></i></div><div class="mouth"></div></div>
-      ${p.isHuman ? '<div class="scarf"></div>' : ''}
-      <div class="feet"><i></i><i></i></div>
-    </div>`;
-}
-
 const UI = {
   clearLog() { $('#log').innerHTML = ''; },
 
@@ -60,7 +50,7 @@ const UI = {
   setPrize(n) { $('#hud-prize').textContent = `🪙 ${money(n)}`; },
 
   setMe(p, wallet) {
-    $('#me-avatar').innerHTML = dudeHtml(p);
+    $('#me-avatar').textContent = animalById(p.species).emoji;
     $('#me-name').textContent = p.name;
     this.setWallet(wallet);
   },

@@ -6,7 +6,7 @@ A small 3D card party game in plain HTML/CSS/JS (Three.js vendored in `js/vendor
 Locally: open `index.html` in a browser. Test: `node tests/smoke.js`.
 
 ## Rules
-10 players (you and 9 bots). Each round everyone has `CONFIG.decisionTime` seconds (15 by default) to pick a card:
+10 players: you and 9 bots, each a fluffy 3D animal. Pick yours in the lobby from wolf, fox, giraffe, elephant, lion, rabbit, cat, dog, bird, crocodile and kangaroo. Each round everyone has `CONFIG.decisionTime` seconds (15 by default) to pick a card:
 - **♥ Red = grab the money.** If you're the *only* red, you win the whole prize (default **$100**) and the game ends.
 - If **2 or more** pick red, they all **fall off the arena**, unless *everyone* picked red, in which case nobody falls.
 - **♠ Black = stay.** Not picking counts as black.
@@ -21,7 +21,7 @@ The rules are in `js/rules.js` and tested by `node tests/rules.test.js`.
 | `js/rules.js` | **game rules** |
 | `js/players.js` | `Player`, `BotController` (bots pick red or black at random, `CONFIG.botRedChance`), `HumanController` |
 | `js/game.js` | round loop: timer → choose → reveal → resolve → animate |
-| `js/scene3d.js` | 3D arena, fluffy monsters, falls, coins (Three.js) |
+| `js/scene3d.js` | 3D arena, 11 fluffy cartoon animals, falls, coins (Three.js) |
 | `js/ui.js` | HUD, labels, screens; drives the 3D scene |
 
 ## Multiplayer later

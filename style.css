@@ -173,3 +173,11 @@ input { width: 140px; padding: 9px 11px; border-radius: 11px; border: 2px solid 
 .me-tag span { position: absolute; translate: -50% -30%; font: italic clamp(34px, 5vw, 64px)/1 var(--display); white-space: nowrap;
   text-shadow: 0 3px 0 rgba(0,0,0,.35), 0 0 16px rgba(255,236,170,.9); transition: opacity .3s; }
 .me-tag.gone span { opacity: 0; }
+
+/* ---------- animal picker + avatar ---------- */
+.pick-label { font-weight: 800; }
+.animal-pick { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.ani { aspect-ratio: 1; border-radius: 12px; border: 2px solid #6b5432; background: #1d1915; font-size: 24px; cursor: pointer; padding: 0; line-height: 1; }
+.ani:hover { border-color: var(--gold-dk); }
+.ani.on { border-color: var(--gold); background: #4a3a22; box-shadow: 0 0 0 2px var(--gold); }
+#me-avatar { font-size: 46px; place-items: center; line-height: 1; }

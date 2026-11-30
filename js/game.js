@@ -17,18 +17,21 @@ const Wallet = {
 };
 
 class Game {
-  constructor({ name, time, prize }) {
+  constructor({ name, time, prize, species }) {
     this.timeLimit = time;
     this.prize = prize;
     this.round = 0;
     this.phase = 'idle';      // idle | choosing | reveal | resolve | over
     this.alive = true;        // false once the game is abandoned
-    const human = new Player({ id: 0, name, color: '#1fc7e8', isHuman: true, controller: new HumanController() });
+    const human = new Player({ id: 0, name, species, isHuman: true, controller: new HumanController() });
     this.human = human;
     this.players = [human];
+    // bots get the other animals, in random order
+    const others = ANIMALS.filter((a) => a.id !== species).sort(() => Math.random() - .5);
+    const names = [...BOT_NAMES].sort(() => Math.random() - .5);
     for (let i = 1; i < CONFIG.playerCount; i++) {
       this.players.push(new Player({
-        id: i, name: BOT_NAMES[(i - 1) % BOT_NAMES.length], color: COLORS[(i - 1) % COLORS.length],
+        id: i, name: names[(i - 1) % names.length], species: others[(i - 1) % others.length].id,
         isHuman: false, controller: new BotController()
       }));
     }

@@ -1,12 +1,29 @@
 let game = null;
 
+// Animal picker in the lobby (remembered in this browser)
+let chosenAnimal = 'fox';
+try { chosenAnimal = localStorage.getItem('arena.animal') || 'fox'; } catch {}
+function renderAnimalPicker() {
+  $('#animal-pick').innerHTML = ANIMALS.map((a) =>
+    `<button type="button" class="ani${a.id === chosenAnimal ? ' on' : ''}" data-id="${a.id}" aria-label="${a.id}" title="${a.id}">${a.emoji}</button>`).join('');
+}
+renderAnimalPicker();
+$('#animal-pick').addEventListener('click', (e) => {
+  const b = e.target.closest('.ani');
+  if (!b) return;
+  chosenAnimal = b.dataset.id;
+  try { localStorage.setItem('arena.animal', chosenAnimal); } catch {}
+  renderAnimalPicker();
+});
+
 function startGame() {
   const clamp = (v, lo, hi, d) => Math.min(hi, Math.max(lo, parseInt(v, 10) || d));
   game?.stop();
   game = new Game({
     name: ($('#in-name').value || 'Me').trim(),
     time: clamp($('#in-time').value, 3, 120, CONFIG.decisionTime),
-    prize: clamp($('#in-prize').value, 1, 1000000, CONFIG.prize)
+    prize: clamp($('#in-prize').value, 1, 1000000, CONFIG.prize),
+    species: chosenAnimal
   });
   game.start();
 }

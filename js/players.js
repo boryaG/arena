@@ -1,11 +1,19 @@
 const BOT_NAMES = ['Bluffy', 'Sir Wobble', 'Captain Nope', 'Lady Luck', 'Mr. Beans',
   'Chonk', 'Zippy', 'Grandma Ace', 'Turbo Tim', 'Noodle', 'Dr. Risk', 'Pickles'];
-const COLORS = ['#ff3b5c', '#2f7bff', '#2ee06b', '#ffcc00', '#b34dff', '#ff7a1a',
-  '#00d1c1', '#ff4fc3', '#9be22d', '#5b5bff', '#ff9ecf', '#00b7ff'];
+// The 11 animals. `color` is used for dots in the results list.
+const ANIMALS = [
+  { id: 'wolf', emoji: '🐺', color: '#8d97a8' }, { id: 'fox', emoji: '🦊', color: '#ff7a1a' },
+  { id: 'giraffe', emoji: '🦒', color: '#f6c343' }, { id: 'elephant', emoji: '🐘', color: '#9aaabd' },
+  { id: 'lion', emoji: '🦁', color: '#eaa93c' }, { id: 'rabbit', emoji: '🐰', color: '#f4efe9' },
+  { id: 'cat', emoji: '🐱', color: '#9aa3b8' }, { id: 'dog', emoji: '🐶', color: '#c08a55' },
+  { id: 'bird', emoji: '🐦', color: '#3aa0ff' }, { id: 'crocodile', emoji: '🐊', color: '#4fb34f' },
+  { id: 'kangaroo', emoji: '🦘', color: '#c98b4e' }
+];
+const animalById = (id) => ANIMALS.find((a) => a.id === id) || ANIMALS[1];
 
 class Player {
-  constructor({ id, name, color, isHuman, controller }) {
-    Object.assign(this, { id, name, color, isHuman, controller });
+  constructor({ id, name, species, isHuman, controller }) {
+    Object.assign(this, { id, name, species, isHuman, controller, color: animalById(species).color });
     this.status = 'active';   // 'active' | 'won' | 'fallen'
     this.choice = null;       // 'red' | 'black' | null
     this.outRound = null;

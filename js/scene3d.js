@@ -292,82 +292,221 @@ const Arena3D = (() => {
     return g;
   }
 
-  // Shell fur: copies of a shape, each a bit bigger, showing only the taller strands.
+  // Shell fur: copies of a mesh, each a bit bigger, showing only the taller strands.
+  // The shells are children of the mesh, so they follow its position, rotation and scale.
   let FUR_LAYERS = 14;
-  function addFur(parent, geo, scale, pos, color, len, tip) {
+  const furMats = new Map();
+  function furOn(mesh, len, tipMix = .25) {
+    if (!len) return mesh;
+    const base = mesh.material.color;
     for (let i = 1; i <= FUR_LAYERS; i++) {
       const k = i / FUR_LAYERS;
-      const mat = new T.MeshStandardMaterial({
-        color: color.clone().lerp(tip, k * .22), roughness: 1,
-        alphaMap: tex.fur, alphaTest: .22 + k * .68, side: T.FrontSide
-      });
-      const m = new T.Mesh(geo, mat);
-      m.scale.copy(scale).multiplyScalar(1 + len * k);
-      m.position.copy(pos); m.position.y -= k * len * .25;   // tips droop a little
-      m.castShadow = i === 1;
-      parent.add(m);
+      const key = base.getHexString() + ':' + i + ':' + tipMix;
+      if (!furMats.has(key)) {
+        furMats.set(key, new T.MeshStandardMaterial({
+          color: base.clone().lerp(new T.Color('#fff'), k * tipMix), roughness: 1,
+          alphaMap: tex.fur, alphaTest: .22 + k * .68
+        }));
+      }
+      const shell = new T.Mesh(mesh.geometry, furMats.get(key));
+      shell.scale.setScalar(1 + len * k);
+      shell.position.y = -k * len * .12;     // tips droop a little
+      mesh.add(shell);
     }
+    return mesh;
   }
 
-  function monster(color, isHuman) {
-    const c = new T.Color(color);
-    const dark = c.clone().multiplyScalar(.62), light = c.clone().lerp(new T.Color('#fff'), .45);
-    const skin = new T.MeshStandardMaterial({ color: c, roughness: .9 });
-    const skinDk = new T.MeshStandardMaterial({ color: dark, roughness: .6 });
-    const root = new T.Group();      // placed on the seat, faces the centre
-    const rig = new T.Group();       // animated (bob, tilt, jump)
+  // Cartoon animals. All share one rig so the fall and win animations work for every species.
+  const SPECIES = {
+    wolf:      { c: '#8d97a8', c2: '#eef0f4', c3: '#4e5666' },
+    fox:       { c: '#ff7a1a', c2: '#fff3e3', c3: '#2b1a12' },
+    giraffe:   { c: '#f6c343', c2: '#fff1c9', c3: '#9a4f1f', headY: 2.3, headR: .34 },
+    elephant:  { c: '#9aaabd', c2: '#d5dde8', c3: '#6c7b8e', headR: .5 },
+    lion:      { c: '#eaa93c', c2: '#fff0cc', c3: '#a3501c' },
+    rabbit:    { c: '#f4efe9', c2: '#ffc9d6', c3: '#cfc7bf' },
+    cat:       { c: '#9aa3b8', c2: '#eef1f6', c3: '#5b6478' },
+    dog:       { c: '#c08a55', c2: '#f6e7d3', c3: '#5e3a1e' },
+    bird:      { c: '#3aa0ff', c2: '#d6ecff', c3: '#ffb02e' },
+    crocodile: { c: '#4fb34f', c2: '#d4ecb0', c3: '#2e7d32', fur: .08 },
+    kangaroo:  { c: '#c98b4e', c2: '#f0d2ad', c3: '#8a5a2b' }
+  };
+
+  function animal(kind) {
+    const S = SPECIES[kind] || SPECIES.fox;
+    const mat = (col, rough = .9) => new T.MeshStandardMaterial({ color: col, roughness: rough });
+    const M = { c: mat(S.c), c2: mat(S.c2), c3: mat(S.c3), white: mat('#ffffff', .3), black: mat('#141414', .25),
+      pink: mat('#ff8fab', .6), orange: mat('#ff9a1f', .5) };
+    const FUR = S.fur ?? .26;
+    const root = new T.Group();   // placed on the seat, faces the centre
+    const rig = new T.Group();    // animated: bob, tilt, jump, spin
     root.add(rig);
-
-    const bodyGeo = new T.SphereGeometry(.62, 40, 28);
-    const body = shadow(new T.Mesh(bodyGeo, skin));
-    body.scale.set(1, 1.12, .95); body.position.y = .8; rig.add(body);
-    addFur(rig, bodyGeo, body.scale, body.position, c, .26, light);
-    const bellyGeo = new T.SphereGeometry(.45, 32, 20);
-    const belly = new T.Mesh(bellyGeo, new T.MeshStandardMaterial({ color: light, roughness: 1 }));
-    belly.scale.set(1, 1.1, .55); belly.position.set(0, .64, .42); rig.add(belly);
-    addFur(rig, bellyGeo, belly.scale, belly.position, light, .14, new T.Color('#fff'));
-    // fluffy tuft on top of the head
-    for (let i = 0; i < 5; i++) {
-      const tuft = new T.Mesh(new T.SphereGeometry(.09, 12, 8), new T.MeshStandardMaterial({ color: light, roughness: 1 }));
-      tuft.scale.set(1, 1.8, 1); tuft.position.set((i - 2) * .06, 1.55 + Math.abs(i - 2) * -.03, .05);
-      tuft.rotation.z = (i - 2) * .35; rig.add(tuft);
+    const sph = (r, seg = 28) => new T.SphereGeometry(r, seg, Math.round(seg * .7));
+    function add(geo, m, pos, scale, rot, parent = rig, fur = 0) {
+      const mesh = new T.Mesh(geo, m);
+      mesh.position.set(...pos);
+      if (scale) mesh.scale.set(...scale);
+      if (rot) mesh.rotation.set(...rot);
+      mesh.castShadow = true;
+      parent.add(mesh);
+      return furOn(mesh, fur);
     }
-    [-1, 1].forEach((s) => {
-      const horn = shadow(new T.Mesh(new T.ConeGeometry(.13, .4, 20), skinDk));
-      horn.position.set(s * .3, 1.42, -.02); horn.rotation.z = -s * .38; rig.add(horn);
-    });
-    const eyes = [], pupils = [];
-    [-1, 1].forEach((s) => {
-      const eye = new T.Mesh(new T.SphereGeometry(.17, 24, 16), new T.MeshStandardMaterial({ color: '#fff', roughness: .15 }));
-      eye.position.set(s * .2, 1.08, .58); rig.add(eye); eyes.push(eye);
-      const pupil = new T.Mesh(new T.SphereGeometry(.1, 16, 12), new T.MeshStandardMaterial({ color: '#111', roughness: .1 }));
-      pupil.position.set(s * .2, 1.07, .72); rig.add(pupil); pupils.push(pupil);
-      const glint = new T.Mesh(new T.SphereGeometry(.03, 8, 6), new T.MeshBasicMaterial({ color: '#fff' }));
-      glint.position.set(s * .2 + .035, 1.11, .81); rig.add(glint);
-    });
-    const mouth = new T.Mesh(new T.SphereGeometry(.09, 16, 10), new T.MeshStandardMaterial({ color: '#3a1010', roughness: .6 }));
-    mouth.scale.set(1.2, .45, .4); mouth.position.set(0, .82, .74); rig.add(mouth);
+    const tube = (pts, r) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(...p))), 24, r, 10, false);
 
+    const H = S.headY || 1.32, R = S.headR || .46;
+    const bird = kind === 'bird';
+
+    // body + belly
+    add(sph(bird ? .6 : .5, 36), M.c, [0, bird ? .72 : .62, 0], [1, 1.08, .92], null, rig, FUR);
+    add(sph(.36), M.c2, [0, .56, bird ? .36 : .3], [1, 1.1, .55], null, rig, FUR * .6);
+    // head
+    if (kind === 'giraffe') add(new T.CylinderGeometry(.16, .22, 1.4, 20), M.c, [0, 1.55, -.02], null, [.08, 0, 0], rig, FUR * .8);
+    add(sph(R, 36), M.c, [0, H, 0], [1, .95, .95], null, rig, FUR);
+
+    // eyes: big and cartoony
+    const eyes = [], pupils = [];
+    const eyeY = kind === 'crocodile' ? H + .27 : H + .08, eyeZ = kind === 'crocodile' ? R * .55 : R * .82;
+    const eyeR = kind === 'giraffe' ? .11 : .135;
+    [-1, 1].forEach((s) => {
+      if (kind === 'crocodile') add(sph(.15), M.c, [s * .17, H + .22, R * .45]);
+      const e = add(sph(eyeR, 20), M.white, [s * .17, eyeY, eyeZ]);
+      eyes.push(e);
+      const p = add(sph(eyeR * .6, 16), M.black, [s * .17, eyeY - .01, eyeZ + eyeR * .75]);
+      pupils.push(p);
+      add(sph(.025, 8), new T.MeshBasicMaterial({ color: '#fff' }), [s * .17 + .03, eyeY + .04, eyeZ + eyeR * 1.2]);
+    });
+    let mouth = add(sph(.07, 14), mat('#3a1010', .6), [0, H - .2, R * .88], [1.3, .5, .4]);
+
+    // arms (or wings) on pivots at the shoulders
     const arms = [-1, 1].map((s) => {
-      const pivot = new T.Group(); pivot.position.set(s * .56, .95, .02);
-      const arm = shadow(new T.Mesh(new T.CapsuleGeometry(.12, .34, 6, 14), skinDk));
-      arm.position.y = -.26; pivot.add(arm);
+      const pivot = new T.Group(); pivot.position.set(s * (bird ? .55 : .44), bird ? .95 : .82, .02);
+      if (bird) add(sph(.3), M.c, [0, -.25, -.02], [.35, 1, .75], null, pivot, FUR * .8);
+      else add(new T.CapsuleGeometry(.1, .26, 6, 12), M.c, [0, -.22, 0], null, null, pivot, FUR * .6);
       pivot.rotation.z = s * .32; rig.add(pivot);
       return pivot;
     });
-    const feet = [-1, 1].map((s) => {
-      const f = shadow(new T.Mesh(new T.SphereGeometry(.21, 20, 12), skinDk));
-      f.scale.set(1.05, .55, 1.35); f.position.set(s * .25, .1, .12); rig.add(f);
-      return f;
-    });
-    if (isHuman) {
-      const scarfMat = std({ color: '#f2b81c', roughness: .7 });
-      const scarf = shadow(new T.Mesh(new T.TorusGeometry(.5, .13, 14, 40), scarfMat));
-      scarf.rotation.x = Math.PI / 2; scarf.position.y = .55; rig.add(scarf);
-      const tail = shadow(new T.Mesh(new T.BoxGeometry(.2, .45, .08), scarfMat));
-      tail.position.set(.25, .35, -.5); tail.rotation.z = .25; rig.add(tail);
+    const bigFeet = kind === 'kangaroo', footMat = bird ? M.orange : kind === 'rabbit' ? M.c : M.c3;
+    const feet = [-1, 1].map((s) => add(sph(.17, 16), footMat, [s * .2, .08, bigFeet ? .3 : .12], [1.05, .55, bigFeet ? 2.6 : 1.4]));
+
+    let tail = null;
+    const ear = (pos, r, h, rotZ, col = M.c, inner = M.pink) => {
+      add(new T.ConeGeometry(r, h, 16), col, pos, [1, 1, .55], [0, 0, rotZ], rig, FUR * .5);
+      if (inner) add(new T.ConeGeometry(r * .55, h * .7, 12), inner, [pos[0], pos[1] - h * .08, pos[2] + .05], [1, 1, .3], [0, 0, rotZ]);
+    };
+    const snout = (len, w = .2, col = M.c2) => {
+      add(sph(w), col, [0, H - .1, R * .8], [1, .75, len], null, rig, FUR * .5);
+      add(sph(.06, 12), M.black, [0, H - .04, R * .8 + w * len * .95]);
+      mouth.position.set(0, H - .2, R * .8 + w * len * .6);
+    };
+
+    switch (kind) {
+      case 'wolf':
+        ear([-.25, H + .4, -.02], .14, .34, .35, M.c3); ear([.25, H + .4, -.02], .14, .34, -.35, M.c3);
+        snout(1.4);
+        tail = add(sph(.2), M.c, [0, .5, -.55], [.8, .8, 2], [-.7, 0, 0], rig, .5);
+        break;
+      case 'fox':
+        ear([-.26, H + .42, -.02], .16, .4, .4, M.c); ear([.26, H + .42, -.02], .16, .4, -.4, M.c);
+        [-1, 1].forEach((s) => add(new T.ConeGeometry(.07, .14, 12), M.c3, [s * .36, H + .6, -.02], null, [0, 0, -s * .4]));
+        snout(1.7, .18);
+        tail = add(sph(.26), M.c, [0, .48, -.62], [.85, .85, 2.1], [-.6, 0, 0], rig, .5);
+        add(sph(.16), M.c2, [0, .9, -1.05], null, null, rig, .5);
+        break;
+      case 'giraffe':
+        add(sph(.2), M.c2, [0, H - .1, R * .8], [1, .8, 1.3], null, rig, FUR * .4);
+        mouth.position.set(0, H - .19, R * 1.25);
+        [-1, 1].forEach((s) => {
+          add(new T.CylinderGeometry(.035, .04, .26, 8), M.c3, [s * .11, H + .42, -.04]);
+          add(sph(.06, 10), M.c3, [s * .11, H + .56, -.04]);
+          add(sph(.1, 12), M.c, [s * .38, H + .12, -.02], [1.6, .55, .7], [0, 0, s * .4]);
+        });
+        // spots on the body and neck
+        for (let i = 0; i < 16; i++) {
+          const onNeck = i < 7;
+          const y = onNeck ? 1.05 + i * .17 : .35 + Math.random() * .6;
+          const a = (i * 2.4) % (Math.PI * 2);
+          const r = onNeck ? .2 - (y - 1) * .03 : .48;
+          add(sph(.075 + Math.random() * .04, 10), M.c3, [Math.sin(a) * r, y, Math.cos(a) * r * .95], [1, 1, .35], [0, a, 0]);
+        }
+        tail = add(new T.CylinderGeometry(.03, .03, .5, 8), M.c, [0, .5, -.5], null, [-.5, 0, 0]);
+        break;
+      case 'elephant':
+        [-1, 1].forEach((s) => {
+          add(sph(.4), M.c, [s * .52, H, -.05], [1, 1.15, .22], [0, s * .45, 0], rig, FUR * .5);
+          add(sph(.28), M.pink, [s * .5, H - .02, .01], [1, 1.1, .1], [0, s * .45, 0]);
+          add(new T.ConeGeometry(.045, .3, 10), M.white, [s * .15, H - .3, R * .8], null, [2.2, 0, 0]);
+        });
+        add(tube([[0, H - .05, R * .75], [0, H - .35, R * 1.05], [0, H - .7, R * 1.12], [0, H - .9, R * .95], [0, H - .85, R * .8]], .11), M.c, [0, 0, 0], null, null, rig, FUR * .3);
+        mouth.position.set(0, H - .28, R * .78);
+        tail = add(new T.CylinderGeometry(.03, .03, .4, 8), M.c, [0, .45, -.48], null, [-.5, 0, 0]);
+        break;
+      case 'lion':
+        add(sph(.62), M.c3, [0, H - .02, -.12], [1, 1, .62], null, rig, .45);
+        [-1, 1].forEach((s) => add(sph(.12), M.c, [s * .3, H + .36, .05], [1, 1, .5], null, rig, FUR * .5));
+        [-1, 1].forEach((s) => add(sph(.13), M.c2, [s * .09, H - .14, R * .85], [1, .85, .9], null, rig, FUR * .4));
+        add(sph(.07, 12), mat('#8a3b3b', .5), [0, H - .05, R * 1.02], [1.3, .8, .8]);
+        mouth.position.set(0, H - .26, R * .9);
+        tail = add(new T.CylinderGeometry(.035, .035, .7, 8), M.c, [0, .55, -.6], null, [-.9, 0, 0]);
+        add(sph(.12), M.c3, [0, .82, -.88], null, null, rig, .5);
+        break;
+      case 'rabbit':
+        [-1, 1].forEach((s) => {
+          add(new T.CapsuleGeometry(.1, .5, 6, 12), M.c, [s * .14, H + .65, -.05], [1, 1, .6], [0, 0, -s * .15], rig, FUR * .5);
+          add(new T.CapsuleGeometry(.055, .4, 6, 10), M.c2, [s * .14, H + .65, .01], [1, 1, .3], [0, 0, -s * .15]);
+          add(new T.BoxGeometry(.065, .1, .03), M.white, [s * .034, H - .26, R * .9]);
+        });
+        add(sph(.06, 12), M.pink, [0, H - .06, R * .95], [1.2, .8, .8]);
+        tail = add(sph(.16), M.white, [0, .45, -.5], null, null, rig, .6);
+        break;
+      case 'cat':
+        ear([-.25, H + .36, 0], .15, .28, .3, M.c); ear([.25, H + .36, 0], .15, .28, -.3, M.c);
+        [-1, 1].forEach((s) => {
+          add(sph(.11), M.c2, [s * .08, H - .14, R * .85], [1, .8, .8], null, rig, FUR * .3);
+          for (let w = -1; w <= 1; w++) add(new T.CylinderGeometry(.006, .006, .45, 4), M.white, [s * .28, H - .12 + w * .04, R * .85], null, [0, 0, Math.PI / 2 + w * .15 * s]);
+        });
+        add(sph(.05, 12), M.pink, [0, H - .06, R * .98], [1.2, .8, .8]);
+        mouth.position.set(0, H - .24, R * .9);
+        tail = add(tube([[0, .35, -.4], [0, .45, -.75], [0, .9, -.85], [0, 1.25, -.7]], .07), M.c, [0, 0, 0], null, null, rig, .4);
+        break;
+      case 'dog':
+        [-1, 1].forEach((s) => add(sph(.2), M.c3, [s * .44, H - .08, 0], [.55, 1.25, .35], [0, 0, s * .3], rig, FUR * .6));
+        snout(1.2, .23);
+        add(sph(.08, 12), M.black, [0, H - .02, R * 1.1]);
+        add(sph(.08, 12), M.pink, [.04, H - .32, R * 1.05], [1, .4, 1.4], [.5, 0, 0]);
+        add(sph(.17), M.c3, [-.17, H + .1, R * .65], [1, 1, .35], null, rig, FUR * .3);
+        tail = add(new T.CapsuleGeometry(.06, .3, 6, 10), M.c, [0, .6, -.5], null, [-.7, 0, 0], rig, .4);
+        break;
+      case 'bird':
+        add(new T.ConeGeometry(.1, .3, 14), M.orange, [0, H - .06, R + .1], null, [Math.PI / 2, 0, 0]);
+        mouth.visible = false;
+        for (let i = -1; i <= 1; i++) add(new T.CapsuleGeometry(.04, .22, 4, 8), M.c3, [i * .07, H + .48, -.02], null, [0, 0, i * .35]);
+        tail = new T.Group(); tail.position.set(0, .55, -.55); rig.add(tail);
+        for (let i = -1; i <= 1; i++) add(sph(.14), M.c, [i * .1, 0, -.15], [.5, .25, 1.6], [.5, i * .3, 0], tail, FUR * .5);
+        break;
+      case 'crocodile':
+        add(sph(.3), M.c, [0, H - .12, R + .2], [.95, .45, 1.9], null, rig, FUR);
+        [-1, 1].forEach((s) => {
+          for (let i = 0; i < 4; i++) add(new T.ConeGeometry(.03, .08, 6), M.white, [s * .2, H - .22, R + i * .14], null, [Math.PI, 0, 0]);
+          add(sph(.025, 8), M.black, [s * .06, H - .02, R + .72]);
+        });
+        mouth.visible = false;
+        for (let i = 0; i < 6; i++) add(new T.ConeGeometry(.06, .14, 8), M.c3, [0, .4 + i * .16, -.46 + i * .02], null, [-.4, 0, 0]);
+        tail = add(new T.ConeGeometry(.22, 1.1, 14), M.c, [0, .28, -.85], [1, 1, .6], [-1.35, 0, 0], rig, FUR);
+        break;
+      case 'kangaroo':
+        ear([-.2, H + .42, -.02], .12, .42, .2, M.c); ear([.2, H + .42, -.02], .12, .42, -.2, M.c);
+        snout(1.1, .2);
+        // pouch with a baby peeking out
+        add(sph(.24, 20), M.c2, [0, .46, .38], [1.1, .7, .55], null, rig, FUR * .4);
+        add(sph(.13, 20), M.c, [0, .7, .42], null, null, rig, FUR * .4);
+        [-1, 1].forEach((s) => {
+          add(sph(.04, 10), M.white, [s * .05, .74, .53]);
+          add(sph(.024, 8), M.black, [s * .05, .74, .565]);
+        });
+        tail = add(new T.ConeGeometry(.16, 1.1, 14), M.c, [0, .3, -.7], null, [-1.15, 0, 0], rig, FUR * .6);
+        break;
     }
-    return { root, rig, arms, feet, eyes, pupils, mouth };
+    const top = kind === 'giraffe' ? H + .7 : kind === 'rabbit' ? H + R + .6 : H + R + .3;
+    return { root, rig, arms, feet, eyes, pupils, mouth, tail, top };
   }
 
   function buildCard() {
@@ -397,7 +536,7 @@ const Arena3D = (() => {
     list.forEach((p, i) => {
       const s = seatPos((i - hi + n) % n, n);
       seatObjs.push(buildSeat(s.x, s.z));
-      const m = monster(p.color, p.isHuman);
+      const m = animal(p.species);
       m.root.position.set(s.x, PED_TOP, s.z);
       m.root.lookAt(0, PED_TOP, 0);
       scene.add(m.root);
@@ -421,6 +560,7 @@ const Arena3D = (() => {
       m.rig.scale.set(1 + Math.sin(t * 4.4) * .012, 1 - Math.sin(t * 4.4) * .012, 1);
       m.arms[0].rotation.z = -.32 + Math.sin(t * 2) * .06;
       m.arms[1].rotation.z = A.mode === 'think' ? 2.5 + Math.sin(t * 9) * .25 : .32 - Math.sin(t * 2) * .06;
+      if (m.tail) m.tail.rotation.y = Math.sin(t * (p.species === 'dog' ? 14 : 3)) * (p.species === 'dog' ? .5 : .15);
       if (A.hop > 0) { A.hop -= dt; m.rig.position.y += Math.sin((1 - A.hop / .35) * Math.PI) * .35; }
     } else if (A.mode === 'fall') {
       if (t < .75) {                                  // teeter on the edge
@@ -477,7 +617,7 @@ const Arena3D = (() => {
     for (const p of players) {
       if (!p.el || !p.m) continue;
       const head = p.m.root.position.clone();
-      head.y += 2.05 + p.m.rig.position.y;
+      head.y += p.m.top + .25 + p.m.rig.position.y;
       const s = project(head);
       p.el.style.transform = `translate(${s.x}px, ${s.y}px)`;
       p.el.style.visibility = s.behind || p.anim.mode === 'gone' ? 'hidden' : 'visible';
