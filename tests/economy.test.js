@@ -18,7 +18,7 @@ Store.load(T0);
 check('new player: 1,000 coins, 30 diamonds, level 1', Store.s.coins === 1000 && Store.s.diamonds === 30 && Store.s.level === 1);
 check('new player has no name yet', Store.isNew());
 check('default decision time is 5s', Store.s.settings.time === 5);
-check('Meadow Cliff and Duel Dome pinned by default', Store.s.pins.join() === 'a0,a1,');
+check('Dilemma pinned by default', Store.s.pins.join() === 'a0,,');
 Store.setProfile('Bo', 'lion');
 Store.load(T0);
 check('profile is saved', Store.s.name === 'Bo' && Store.s.animal === 'lion');
@@ -48,22 +48,25 @@ check('day 7 gives 2,500 coins + 20 diamonds', r.streak === 7 && r.coins === 250
 // XP and levels
 const lv = Store.addXp(CONFIG.xpNeeded(1) + CONFIG.xpNeeded(2) + 5);
 check('enough XP gives 2 levels', lv.join() === '2,3' && Store.s.level === 3 && Store.s.xp === 5);
-check('level 3 unlocks arena #3, not #4', Store.isUnlocked(Arenas.get(3)) && !Store.isUnlocked(Arenas.get(4)));
-check('Duel Dome is open from level 1', Arenas.get(1).mode === 'duel' && Arenas.get(1).level === 1);
+check('level 3 unlocks 3 arenas, not a 4th', Store.isUnlocked(Arenas.get(2)) && !Store.isUnlocked(Arenas.get(3)));
 
 // endless arenas
-check('arena 0 is Meadow Cliff, 10 in, 80 out', Arenas.get(0).name === 'Meadow Cliff' && Arenas.get(0).entry === 10 && Arenas.get(0).prize === 80);
-check('arenas keep going (arena 45 exists)', Arenas.get(45).name.endsWith(' III') && Arenas.get(45).level === 45);
+check('arena 1 is Dilemma at Meadow Cliff, 10 in, 80 out, open at level 1', Arenas.get(0).name === 'Dilemma' && Arenas.get(0).mode === 'dilemma' && Arenas.get(0).place === 'Meadow Cliff' && Arenas.get(0).entry === 10 && Arenas.get(0).prize === 80 && Arenas.get(0).level === 1);
+check('arena 2 is Duel, unlocks at level 2', Arenas.get(1).name === 'Duel' && Arenas.get(1).mode === 'duel' && Arenas.get(1).level === 2);
+check('then Dilemma II and Duel II at a new place', Arenas.get(2).name === 'Dilemma II' && Arenas.get(3).name === 'Duel II' && Arenas.get(3).place === 'Desert Mesa');
+check('the two games keep alternating', Arenas.get(44).mode === 'dilemma' && Arenas.get(45).mode === 'duel' && Arenas.get(45).name === 'Duel XXIII');
+check('arenas keep going (arena 46 exists)', Arenas.get(45).level === 46);
 check('entry grows with each arena', Arenas.get(10).entry > Arenas.get(9).entry);
 check('byId round-trips', Arenas.byId('a7').index === 7 && Arenas.byId('zzz') === null);
-check('unlocked list is newest first', Arenas.unlocked(3).map((a) => a.index).join() === '3,2,1,0');
-check('search by name', Arenas.search(20, 'frost').length === 1 && Arenas.search(20, '').length === 21);
+check('unlocked list is newest first', Arenas.unlocked(3).map((a) => a.index).join() === '2,1,0');
+check('level-up to 2 announces Duel', Arenas.newAt(2).name === 'Duel');
+check('search by name or place', Arenas.search(20, 'duel').length === 10 && Arenas.search(20, 'frost peak').length === 4 && Arenas.search(20, 'dilemma ii').length >= 1 && Arenas.search(20, '').length === 20);
 
 // pins
-Store.setPin(2, 'a3');
-check('pin into empty slot', Store.s.pins.join() === 'a0,a1,a3');
-Store.setPin(0, 'a3');
-check('pinning again moves it (no duplicates)', Store.s.pins.join() === 'a3,a1,');
+Store.setPin(1, 'a1');
+check('pin into empty slot', Store.s.pins.join() === 'a0,a1,');
+Store.setPin(0, 'a1');
+check('pinning again moves it (no duplicates)', Store.s.pins.join() === 'a1,,');
 Store.removePin(0);
 check('remove pin', Store.emptyPin() === 0);
 

@@ -31,8 +31,9 @@ fs.mkdirSync(out, { recursive: true });
     await page.waitForSelector('#home:not(.hidden)');
     await page.waitForTimeout(300);
     await shot('home');
-    check(await page.$$eval('#pins .pin:not(.empty)', (l) => l.length) === 2, 'two pinned arenas at start');
-    check(await page.$$eval('#pins .pin.empty', (l) => l.length) === 1, 'one empty shortcut with +');
+    check(await page.$$eval('#pins .pin:not(.empty)', (l) => l.length) === 1, 'Dilemma pinned at start');
+    check(await page.$$eval('#pins .pin.empty', (l) => l.length) === 2, 'two empty shortcuts with +');
+    check(await page.$$eval('#map .node.open', (l) => l.length) === 1, 'only Dilemma open at level 1');
 
     // slot: bet coins, win diamonds
     await page.click('.quicknav [data-zone="zone-slot"]');
@@ -58,24 +59,24 @@ fs.mkdirSync(out, { recursive: true });
     check((await page.textContent('#modal')).includes('New arena unlocked'), 'unlock modal shown');
     await shot('unlock');
     await page.click('#modal .btn[data-slot]');
-    check(await S(() => Store.s.pins.includes('a5')), 'new arena pinned');
+    check(await S(() => Store.s.pins.includes('a4')), 'new arena pinned');
 
     // remove a pin, then "+" -> search -> pick
     await page.click('.pin-edit');
     await page.click('[data-remove="0"]');
     await page.click('.pin-edit');
     await page.click('#pins .pin.empty');
-    await page.fill('#pick-q', 'frost');
+    await page.fill('#pick-q', 'duel ii');
     await page.waitForTimeout(100);
-    check(await page.$$eval('#pick-list .pick-row', (l) => l.length) === 1, 'search finds Frost Peak');
+    check(await page.$$eval('#pick-list .pick-row', (l) => l.length) === 1, 'search finds Duel II');
     await shot('picker');
     await page.click('#pick-list .pick-row');
-    check(await S(() => Store.s.pins.includes('a3')), 'picked arena pinned');
+    check(await S(() => Store.s.pins.includes('a3')), 'picked arena (Duel II) pinned');
 
-    // map: level 5 -> 6 open (incl. Duel Dome) + 3 locked
+    // map: level 5 -> 5 open + 3 locked
     await page.click('.quicknav [data-zone="zone-map"]');
     await page.waitForTimeout(700);
-    check(await page.$$eval('#map .node.open', (l) => l.length) === 6, '6 open arenas');
+    check(await page.$$eval('#map .node.open', (l) => l.length) === 5, '5 open arenas');
     check(await page.$$eval('#map .node.locked', (l) => l.length) === 3, '3 locked arenas teased');
     await shot('map');
 

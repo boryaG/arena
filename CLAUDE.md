@@ -10,9 +10,9 @@ Anything pushed to `main` goes live in about a minute, so `main` must always be 
   - Coin chest: +500 every 2h, even offline, holding up to 2,500.
   - Daily bonus: 7-day streak.
   - Buying coins is **test mode, free** (`Store.buyCoins`). Connect a real payment provider before release.
-- `js/arenas.js`: endless generated arenas (`Arenas.get(i)`: name, icon, 3D theme, mode, level, entry about 10×1.18^i diamonds, prize 8× entry). Arenas 0 (Meadow Cliff) and 1 (Duel Dome) are open from level 1; after that arena i unlocks at level i. `Arenas.newAt(level)` is the arena a level-up unlocks.
-- Two arena modes:
-  - `classic` (`js/game.js`, `Rules`): red/black.
+- `js/arenas.js`: endless generated arenas that alternate two games. Even arenas are **Dilemma** 🃏 (red/black), odd ones are **Duel** ⚔️. Each pair is a tier with its own location and 3D theme: Dilemma + Duel at Meadow Cliff, then Dilemma II + Duel II at Desert Mesa, and so on. Arena i unlocks at level i+1, so Duel unlocks at level 2. Entry is about 10×1.18^i diamonds and the prize is 8× the entry. `Arenas.newAt(level)` is the arena a level-up unlocks; search matches name or place.
+- Two games:
+  - `dilemma` (`js/game.js`, `Rules`): two cards, red/black.
   - `duel` (`js/duel.js`, `DuelRules`): each turn everyone picks a player to knock out. The last 1–2 standing win the round (⭐), a round where everyone is knocked out is replayed, and the first to 3 ⭐ takes the prize (ties split it). `DuelGame` has the same interface as `Game`.
 - `js/store.js`: the save in localStorage (`arena.save.v2`): profile, coins, diamonds, level/xp, chest, daily, pins, free spins, settings and stats.
 - `js/slot.js`: `SlotLogic` (pure: roll, payout at a bet) and `SlotUI`. A 100-coin spin pays about 5.7 diamonds on average.
